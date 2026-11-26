@@ -133,6 +133,8 @@ export class TunnelScene extends WorldScene {
     const [fc, fr] = from.split(',').map(Number);
     const door = { x: (sr.x + cellCentre(from).x) / 2, y: (sr.y + cellCentre(from).y) / 2 };
     const doorZone = this.solid(door.x - (fc !== sc ? 16 : 32), door.y - (fr !== srow ? 16 : 32), fc !== sc ? 32 : 64, fr !== srow ? 32 : 64);
+    // a sphinx guards the riddle door
+    this.add.image(door.x + (fc !== sc ? 0 : 44), door.y + (fc !== sc ? 44 : 30), 'eg-sphinx').setOrigin(0.5, 1).setScale(0.6).setDepth(door.y + 44);
     const doorImg = this.add.image(door.x, door.y + 30, 'hm-moondoor', 0).setOrigin(0.5, 1).setScale(0.8).setTint(0xc8a878).setDepth(door.y + 30);
     const opened = () => { doorImg.setAlpha(0.15); (doorZone.body as Phaser.Physics.Arcade.StaticBody).enable = false; };
     if (save.riddle) opened();
@@ -154,12 +156,12 @@ export class TunnelScene extends WorldScene {
       this.tweens.add({ targets: s4, y: sr.y - 3, yoyo: true, repeat: -1, duration: 1000 });
       this.torches.push(sr);
       const it = {
-        id: 'seal4', at: { x: sr.x, y: sr.y + 14 }, who: 'Het vierde zegel', lines: [] as string[], action: () => {
+        id: 'seal4', at: { x: sr.x, y: sr.y + 14 }, who: 'De ibis', lines: [] as string[], action: () => {
           const m = loadMystery(); if (m.seal4) return;
           m.seal4 = true; saveMystery(m);
           this.tweens.add({ targets: s4, alpha: 0, y: s4.y - 30, duration: 800 });
           it.at.y = -9999;
-          this.say('Het vierde zegel', TUNNELS.sealFound);
+          this.say('De ibis', TUNNELS.sealFound);
         },
       };
       this.interactables.push(it);
@@ -174,7 +176,7 @@ export class TunnelScene extends WorldScene {
         const m = loadMystery();
         const n = [m.seal1, m.seal2, m.seal3, m.seal4].filter(Boolean).length;
         if (n < 4) { this.say('Sterrendeur', [...TUNNELS.starDoor, ...TUNNELS.starDoorLocked(n)]); return; }
-        this.say('Sterrendeur', [...TUNNELS.starDoor, 'Je drukt de vier zegels in de holtes. Ze passen precies. De deur rolt open...'], () => this.travel('starchamber', { x: 320, y: 380, facing: 'up' }));
+        this.say('Sterrendeur', [...TUNNELS.starDoor, 'Je drukt de vier amuletten in de holtes. Ze passen precies. De deur rolt open...'], () => this.travel('starchamber', { x: 320, y: 380, facing: 'up' }));
       },
     });
 

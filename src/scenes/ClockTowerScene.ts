@@ -71,7 +71,7 @@ export class ClockTowerScene extends WorldScene {
     // the hatch with the third seal
     if (!this.solved || !save.seal3) {
       const seal = this.add.image(FACE.x, 196, 'hm-seal-cat').setDepth(200).setScale(0.8).setVisible(false).setName('seal3');
-      this.interactables.push({ id: 'seal3', at: { x: FACE.x, y: -9999 }, who: 'Het derde zegel', lines: [], action: () => this.takeSeal(seal) });
+      this.interactables.push({ id: 'seal3', at: { x: FACE.x, y: -9999 }, who: 'De kat', lines: [], action: () => this.takeSeal(seal) });
     }
 
     this.dark = new Darkness(this, 0.6);
@@ -119,7 +119,7 @@ export class ClockTowerScene extends WorldScene {
     m.seal3 = true; saveMystery(m);
     this.tweens.add({ targets: seal, y: seal.y - 30, alpha: 0, duration: 900 });
     this.interactables.find((i) => i.id === 'seal3')!.at.y = -9999;
-    this.say('Het derde zegel', SEAL3_FOUND, () => this.banner('Hoofdstuk 3 voltooid\nDe Klokkentoren', 'Drie van de vier zegels.\nKijk in de brievenbus...', '#ffe2b0'));
+    this.say('De kat', SEAL3_FOUND, () => this.banner('Hoofdstuk 3 voltooid\nDe Klokkentoren', 'Drie van de vier amuletten.\nKijk in de brievenbus...', '#ffe2b0'));
   }
 
   protected tick(time: number) {

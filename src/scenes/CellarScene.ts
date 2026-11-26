@@ -65,7 +65,7 @@ export class CellarScene extends WorldScene {
     this.interactables.push({ id: 'moondoor', at: { x: dx - 34, y: dy + 34 }, who: 'Stenen deur', lines: [], action: () => this.say('Stenen deur', this.solved ? CELLAR.doorOpen : CELLAR.doorClosed) });
     if (!save.seal2) {
       this.seal = this.add.image(dx, dy + 8, 'hm-seal-owl').setScale(0.7).setDepth(dy - 5).setVisible(false);
-      this.interactables.push({ id: 'seal2', at: { x: -9999, y: -9999 }, who: 'Het tweede zegel', lines: [], action: () => this.takeSeal() });
+      this.interactables.push({ id: 'seal2', at: { x: -9999, y: -9999 }, who: 'Het Oog', lines: [], action: () => this.takeSeal() });
     }
 
     // the mirrors
@@ -170,7 +170,7 @@ export class CellarScene extends WorldScene {
     m.seal2 = true; saveMystery(m);
     this.tweens.add({ targets: this.seal, y: this.seal.y - 30, alpha: 0, duration: 900 });
     this.interactables.find((i) => i.id === 'seal2')!.at.y = -9999;
-    this.say('Het tweede zegel', SEAL2_FOUND, () => this.banner('Hoofdstuk 2 voltooid\nDe Lantaarnkring', 'Twee van de vier zegels.\nWordt vervolgd: De Klokkentoren', '#d8e0ff'));
+    this.say('Het Oog', SEAL2_FOUND, () => this.banner('Hoofdstuk 2 voltooid\nDe Lantaarnkring', 'Twee van de vier amuletten.\nWordt vervolgd: De Klokkentoren', '#d8e0ff'));
   }
 
   protected tick() {

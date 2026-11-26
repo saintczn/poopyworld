@@ -70,7 +70,7 @@ export class VillageScene extends WorldScene {
     this.interactables.push({
       id: 'hill-sign', at: { x: 41.4 * T, y: 24.2 * T }, who: 'Bordje', lines: [],
       action: () => this.say('Bordje', loadMystery().letter
-        ? ['"Naar Hollowmere". Het pad loopt de heuvel op, het donker in.']
+        ? ['"Naar Internaat Hollowmere". Het pad loopt de heuvel op, het donker in.']
         : ['De letters zijn bijna onleesbaar: "...ollowm..." Het pad erachter is overwoekerd met braamstruiken.', 'Je hebt geen reden om daarheen te gaan. Nog niet.']),
     });
     this.solid(0, H - 2.4 * T, W, 2.4 * T);

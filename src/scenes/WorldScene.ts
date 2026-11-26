@@ -7,9 +7,10 @@ import { Dialog } from '../ui/dialog';
 import { Fishing } from '../ui/fishing';
 import type { Look } from '../characters/look';
 import { sound } from '../audio/sound';
+import { earn } from '../content/coins';
 import { SCENE_NAMES, rememberWhere } from '../world/where';
 
-const INDOOR = new Set(['house', 'casa', 'manor', 'cellar', 'attic', 'clocktower', 'puck', 'starchamber']);
+const INDOOR = new Set(['house', 'upstairs', 'casa', 'manor', 'cellar', 'attic', 'clocktower', 'puck', 'starchamber']);
 
 type Keys = Record<'W' | 'A' | 'S' | 'D' | 'UP' | 'DOWN' | 'LEFT' | 'RIGHT' | 'SHIFT', Phaser.Input.Keyboard.Key>;
 
@@ -384,6 +385,7 @@ export abstract class WorldScene extends Phaser.Scene {
     const t2 = this.add.text(cam.width / 2, 70 + t.height / 2 + 16, sub, { fontFamily: font, fontSize: '12px', color: '#f4ecd8', align: 'center', stroke: '#1a1018', strokeThickness: 4 })
       .setOrigin(0.5).setScrollFactor(0).setDepth(200000).setResolution(2).setAlpha(0);
     sound.sfx('fanfare');
+    if (!/Briefje|briefjes/.test(title)) earn(100, title.split('\n')[0].toLowerCase());
     t.setScale(0.6);
     this.tweens.add({ targets: t, scale: 1, duration: 600, ease: 'Back.easeOut' });
     this.tweens.add({ targets: [t, t2], alpha: 1, duration: 800, hold: 4500, yoyo: true, onComplete: () => { t.destroy(); t2.destroy(); } });

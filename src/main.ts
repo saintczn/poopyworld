@@ -33,6 +33,9 @@ import { Hub } from './ui/hub';
 import { Book, markPlayedToday } from './ui/book';
 import { TitleScene } from './scenes/TitleScene';
 import { FeestScene } from './scenes/FeestScene';
+import { UpstairsScene } from './scenes/UpstairsScene';
+import { dailyAllowance } from './content/coins';
+import { dayKey } from './content/letters';
 import { sound, songFor } from './audio/sound';
 import { loadWhere } from './world/where';
 import { Touch } from './ui/touch';
@@ -62,7 +65,7 @@ async function startGame() {
     backgroundColor: '#2d4a2b',
     physics: { default: 'arcade', arcade: { debug: false } },
     scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
-    scene: [BootScene, TitleScene, GardenScene, FeestScene, HouseScene, VillageScene, PuckScene, BitterbalRush, ManorGrounds, ManorScene, CellarScene, AtticScene, ClockTowerScene, TunnelScene, StarChamberScene, BaliScene, CasaScene, SurfScene, SnowScene, BrasilScene, PenaltyScene, ParatyScene, GoatMayhem, SlipperyPanic, StrawberryEscape, FlightScene, MapScene],
+    scene: [BootScene, TitleScene, GardenScene, FeestScene, UpstairsScene, HouseScene, VillageScene, PuckScene, BitterbalRush, ManorGrounds, ManorScene, CellarScene, AtticScene, ClockTowerScene, TunnelScene, StarChamberScene, BaliScene, CasaScene, SurfScene, SnowScene, BrasilScene, PenaltyScene, ParatyScene, GoatMayhem, SlipperyPanic, StrawberryEscape, FlightScene, MapScene],
   });
   (window as unknown as { __game: Phaser.Game; __sound: typeof sound }).__game = game; // handy for testing
   (window as unknown as { __sound: typeof sound }).__sound = sound;
@@ -97,8 +100,23 @@ async function startGame() {
 
   const touch = new Touch();
   let quietTimer = 0;
+  // a little toast whenever muntjes come in
+  let coinTimer = 0;
+  window.addEventListener('coins-earned', (e) => {
+    const { n, why } = (e as CustomEvent<{ n: number; why: string }>).detail;
+    if (!n || n < 0 || why === '') return;
+    const t = $('bb-toast');
+    t.textContent = `+${n} ● muntjes${why ? ` (${why})` : ''}`;
+    t.hidden = false;
+    t.style.animation = 'none'; void t.offsetWidth; t.style.animation = '';
+    window.clearTimeout(coinTimer);
+    coinTimer = window.setTimeout(() => { t.hidden = true; }, 2200);
+    sound.sfx('coin');
+  });
+
   const play = () => {
     sound.unlock();
+    dailyAllowance(dayKey());
     start.hidden = true;
     hud.hidden = false;
     touch.show(true);

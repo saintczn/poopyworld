@@ -15,6 +15,9 @@ import { loadMystery, saveMystery, LETTER, LETTER2, LETTER4 } from '../content/m
 import { starName } from './StarChamberScene';
 import { askText } from '../ui/memories';
 import { storyDone, loadParty, saveParty } from '../content/progress';
+import { LETTERS, letterText, letterWaiting, takeLetter, loadLetters, dayKey } from '../content/letters';
+import { earn } from '../content/coins';
+import { loadDates } from '../world/season';
 import { PARTY_INVITE, PARTY_SPOT } from '../content/party';
 
 const T = TILE;
@@ -66,6 +69,7 @@ export class GardenScene extends WorldScene {
       mailbox.lines = [];
       mailbox.action = () => {
         const m = loadMystery();
+        this.time.delayedCall(50, () => this.updateEnvelope());
         if (!m.letter) { m.letter = true; saveMystery(m); this.say('Brievenbus', LETTER); }
         else if (m.seal1 && !m.letter2) { m.letter2 = true; saveMystery(m); this.say('Brievenbus', LETTER2); }
         else if (m.seal3 && !m.letter4) { m.letter4 = true; saveMystery(m); this.say('Brievenbus', LETTER4); }
@@ -73,12 +77,15 @@ export class GardenScene extends WorldScene {
           const p = loadParty(); p.invited = true; saveParty(p);
           this.say('Brievenbus', PARTY_INVITE((this.registry.get('playerName') as string) || ''), () => this.travel('feest', { x: PARTY_SPOT.x, y: PARTY_SPOT.y + 64, facing: 'up' }));
         }
+        else if (letterWaiting()) this.dailyLetter();
+        else if (loadLetters().last === dayKey() && loadLetters().got < LETTERS.length) this.say('Brievenbus', ['Leeg. Het briefje van vandaag heb je al gelezen.', 'Morgen zit er weer een in. Teruglezen kan in Ons Boek (J).']);
         else if (loadParty().done) this.say('Brievenbus', ['Een kaartje met confetti erop: "Wat een feest was dat. Tot de volgende keer! — iedereen"', 'Er zit nog een beetje confetti in de brievenbus. Dat gaat er nooit meer uit.']);
         else if (m.finale) this.say('Brievenbus', ['Een laatste kaartje, met een sterretje erop getekend: "Dank jullie wel. Kijk omhoog. — O."']);
         else if (m.letter4) this.say('Brievenbus', ['De laatste brief van O. H. heb je al. Het begin is de oude put achter het landhuis.']);
         else if (m.seal2) this.say('Brievenbus', ['Leeg. Ergens in de verte slaat een klok. "Zoek de klok die nooit stilstaat..."']);
         else this.say('Brievenbus', m.letter2 ? ['De tweede brief van O. H. heb je al gelezen. Het luik zit onder het blauwe kleed in de studeerkamer.'] : ['De brief van O. H. heb je al gelezen.', 'Het pad naar de heuvel begint aan het eind van de onderste straat in Heartwood.', ...normal.slice(0, 0)]);
       };
+      this.envelope(mailbox.at.x, mailbox.at.y);
     }
     this.addKroki();
     this.addGoats();
@@ -224,6 +231,40 @@ export class GardenScene extends WorldScene {
       this.tweens.add({ targets: box, alpha: 0, duration: 400, onComplete: () => { box.destroy(); this.registry.set('started', true); } });
     }));
     void cam;
+  }
+
+  /** A little envelope bobs above the mailbox when there is post. */
+  private envelopeIcon?: Phaser.GameObjects.Container;
+  private envelope(x: number, y: number) {
+    const g = this.add.graphics();
+    g.fillStyle(0x3a2418); g.fillRect(-9, -7, 18, 13);
+    g.fillStyle(0xfff8e8); g.fillRect(-8, -6, 16, 11);
+    g.lineStyle(1, 0xc8a878); g.lineBetween(-8, -6, 0, 1); g.lineBetween(8, -6, 0, 1);
+    g.fillStyle(0xe84a6a); g.fillRect(-2, -1, 4, 3);
+    const c = this.add.container(x, y - 46, [g]).setDepth(90030);
+    this.tweens.add({ targets: c, y: c.y - 5, duration: 600, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    this.envelopeIcon = c;
+    this.updateEnvelope();
+  }
+  private updateEnvelope() {
+    const m = loadMystery();
+    const story = !m.letter || (m.seal1 && !m.letter2) || (m.seal3 && !m.letter4) || (storyDone() && !loadParty().done);
+    this.envelopeIcon?.setVisible(this.scene.key === 'garden' && (!!story || letterWaiting()));
+  }
+
+  /** Today's letter from your love. */
+  private dailyLetter() {
+    const i = takeLetter();
+    if (i === null) return;
+    earn(50, 'briefje');
+    const name = (this.registry.get('playerName') as string) || '';
+    const maker = loadDates().birthdays.map((b) => b.name).filter((n) => n && n !== name)[0] || 'je lief';
+    const intro = i === 0 ? 'In de brievenbus ligt een klein envelopje met een hartje erop. Op de achterkant staat: "1 van 60".' : `Een envelopje met een hartje. Op de achterkant: "${i + 1} van ${LETTERS.length}".`;
+    this.say('Brievenbus', [intro], () => this.say('Briefje', letterText(i, name, maker), () => {
+      this.updateEnvelope();
+      if (i + 1 < LETTERS.length) this.banner('Briefje bewaard', 'Lees het terug in Ons Boek (J). Morgen zit er weer een in.', '#ffd0dc');
+      else this.banner('Alle 60 briefjes', 'Ze staan allemaal in Ons Boek (J).', '#ffd0dc');
+    }));
   }
 
   /** After the party, the lantern string stays up in the garden. */

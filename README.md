@@ -19,6 +19,31 @@ Het poppetje wordt nu nog alleen in deze browser bewaard; met accounts (mijlpaal
 
 Pixelart opnieuw klaarzetten: `python3 tools/build_assets.py /pad/naar/LPC` en `python3 tools/build_characters.py /pad/naar/LPC`
 
+## Dagelijkse briefjes
+
+Elke dag zit er een nieuw briefje van je lief in de brievenbus bij de villa (60 in totaal, één per dag). Als er post is, zweeft er een envelopje boven de brievenbus. Alle gelezen briefjes staan terug te lezen in Ons Boek, op de pagina Briefjes. Ondertekend met de tweede naam uit "Belangrijke datums" in de Hub.
+
+## Bouwmodus (zoals de Sims)
+
+Druk binnen op **B**. De camera zoomt uit zodat je de hele kamer ziet.
+- **Kopen**: een catalogus met categorieën (zitten, slapen, tafels, kasten, licht, keuken, badkamer, planten, decoratie, aan de muur, vloerkleden) en prijzen in muntjes. Een spookversie laat groen of rood zien of iets past. Klik om neer te zetten, Shift+klik om meer te plaatsen, R om te draaien.
+- Klik op een meubel om het te slepen, te draaien, een **kleur** te geven of te **verkopen** (je krijgt het geld terug). Ctrl+Z maakt ongedaan.
+- **Muren & vloeren**: per kamer behang (o.a. strepen, bloemetjes, lambrisering, baksteen, tegeltjes, sterrenhemel, jungle, schildpadjes) en vloeren (hout, visgraat, mozaïek, ruiten, tapijt).
+- **Sfeer**: elke kamer krijgt 0 tot 5 sterren, afhankelijk van wat erin staat.
+- **Muntjes**: je begint met 2500. Erbij krijg je ze via een dagelijkse bonus, het briefje van de dag, elke behaalde mijlpaal en de schatkist (die je kunt kopen).
+- **Boven**: via de trap in de woonkamer ga je naar de slaapkamer en de badkamer, ook helemaal zelf in te richten.
+- **Meubels doen iets**: zitten op banken, slapen in bed, tv kijken, in bad, koken, lezen, de grammofoon, het aquarium met schildpadje. Spiegels en de kledingkast openen het poppetje-scherm.
+
+## Internaat Hollowmere
+
+Hollowmere is nu een oud internaat met een Egyptisch geheim (eigen verhaal, in de sfeer van een spannende jeugdserie):
+- Bewoners: Saar (weet alles van Egypte), Daan (eet altijd en is bang in het donker), Lotte (filmt alles voor haar kanaal), Ravi (bouwt gadgets), huismoeder Mevrouw Zon, en Grauw de strenge conciërge. Wat ze zeggen verandert per hoofdstuk.
+- **De Club van het Oog**: bij je eerste bezoek word je lid. Je legt een eed af en bedenkt een geheim wachtwoord, dat later op de zolder bij de geheime vergadering wordt gevraagd.
+- De vier zegels zijn nu gouden **amuletten**: scarabee, Oog, kat en ibis. Odile Hollow is nu egyptologe en sterrenkundige.
+- Hoofdstuk 2 speelt **na tienen**: de bel gaat, iedereen moet naar bed en Grauw loopt zijn ronde.
+- **Hiërogliefen-puzzel**: Saar geeft je een ontcijferaar (staat in Ons Boek). Ontcijfer de cartouche in de hal voor muntjes en Egyptische meubels in je bouwcatalogus. Na de finale komen er nog meer bij.
+- Decor: sarcofaag, kattenbeeld, kruiken, obelisken en een sfinx in de tuin, fakkels, papyrusrollen.
+
 ## Afronding: titelscherm, geluid, feest
 
 - **Titelscherm**: een levend landschap dat voorbij schuift (molen, Hollowmere op de heuvel), je eigen poppetje loopt met Simba mee, af en toe komt er een geit, Buurman Mol of een meeuw langs. Volgt de echte tijd (dag, avondrood, nacht met sterren en vallende sterren), het seizoen en het weer. Menu: verder spelen (waar je de vorige keer was), Ons Boek, poppetje aanpassen, geluid. Laat ook zien hoeveel procent van de wereld ontdekt is en hoeveel dagen jullie samen zijn.

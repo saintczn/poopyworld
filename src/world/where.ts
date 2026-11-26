@@ -2,11 +2,12 @@
 export const SCENE_NAMES: Record<string, [string, string?]> = {
   garden: ['De Villa', 'jullie tuin'],
   house: ['Thuis'],
+  upstairs: ['Boven', 'slaapkamer & badkamer'],
   feest: ['Het Grote Feest', 'in de tuin van de villa'],
   village: ['Heartwood', 'het dorp'],
   puck: ['PUCK', 'arcade & bar'],
-  'manor-grounds': ['Hollowmere', 'het landhuis op de heuvel'],
-  manor: ['Landhuis Hollowmere'],
+  'manor-grounds': ['Internaat Hollowmere', 'het oude huis op de heuvel'],
+  manor: ['Internaat Hollowmere', 'de hal en de studeerkamer'],
   cellar: ['De Kelder'],
   attic: ['De Zolder'],
   clocktower: ['De Klokkentoren'],
@@ -21,7 +22,7 @@ export const SCENE_NAMES: Record<string, [string, string?]> = {
 
 const KEY = 'poopyworld.where';
 /** Places where it is safe to pick up again after closing the game. */
-const RESUME = new Set(['garden', 'house', 'village', 'puck', 'manor-grounds', 'bali', 'casa', 'brasil', 'paraty']);
+const RESUME = new Set(['garden', 'house', 'upstairs', 'village', 'puck', 'manor-grounds', 'bali', 'casa', 'brasil', 'paraty']);
 
 export type Where = { scene: string; x: number; y: number };
 

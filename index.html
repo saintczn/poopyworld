@@ -81,6 +81,15 @@
   #book .checks li.done { color: var(--ink); font-weight: 700; }
   #hud .keys { transition: opacity .8s, transform .8s; }
   #hud.quiet .keys { opacity: 0; transform: translateY(-6px); pointer-events: none; }
+  #book details.letter { background: var(--panel-deep, #ead9b6); border: 2px solid var(--wood, #6a4428); border-radius: 6px; padding: 6px 10px; margin: 6px 0; }
+  #book details.letter summary { cursor: pointer; font-family: var(--font-pixel); color: var(--wood, #6a4428); }
+  #book details.letter p { margin: 4px 0; }
+  #book .club { border: 2px solid var(--wood, #6a4428); border-radius: 8px; padding: 6px 10px; margin-top: 8px; background: #f4e2b8; }
+  #book .club h4 { display: flex; align-items: center; gap: 8px; margin: 2px 0 4px; font-family: var(--font-pixel); color: var(--wood, #6a4428); }
+  #book .spoiler { background: var(--wood, #6a4428); color: transparent; border-radius: 4px; padding: 0 6px; cursor: pointer; }
+  #book .spoiler.show { background: transparent; color: inherit; font-weight: 700; }
+  #book .decoder { display: grid; grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); gap: 4px; }
+  #book .decoder div { display: grid; justify-items: center; background: #ead2a0; border-radius: 6px; padding: 3px; font-family: var(--font-pixel); }
   #sound-btn.off { opacity: .45; text-decoration: line-through; }
   #dialog.pop { animation: dlgpop .18s ease-out; }
   @keyframes dlgpop { from { transform: translateX(-50%) translateY(14px) scale(.96); opacity: 0; } to { transform: translateX(-50%); opacity: 1; } }
@@ -187,24 +196,42 @@
   .hist-text em { color: var(--ink-soft); font-style: normal; }
   #hud .hub-btn { pointer-events: auto; cursor: pointer; font-family: var(--font-pixel); font-weight: 700; font-size: 15px; padding: 4px 12px; color: var(--ink); }
 
-  /* ---------- build & decorate ---------- */
+  /* ---------- build mode ---------- */
   #build-bar {
     position: fixed; left: 50%; transform: translateX(-50%);
-    bottom: calc(14px + env(safe-area-inset-bottom, 0px));
-    width: min(960px, calc(100% - 32px)); padding: 10px 14px; display: grid; gap: 8px;
+    bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+    width: min(1000px, calc(100% - 24px)); padding: 8px 12px; display: grid; gap: 6px; z-index: 20;
   }
-  .build-top { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-  .build-top strong { font-family: var(--font-pixel); font-size: 18px; color: var(--wood); }
-  .build-top .muted { flex: 1 1 160px; min-width: 0; }
-  .build-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+  .bb-top { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .bb-tabs { display: flex; gap: 4px; }
+  .bb-tab { font: 700 15px var(--font-pixel); padding: 4px 12px; border: 2px solid var(--wood); border-bottom-width: 4px; border-radius: 6px; background: #fff4d6; color: var(--ink); cursor: pointer; }
+  .bb-tab.on { background: var(--wood); color: #fff4d6; }
+  .bb-stat { font: 700 15px var(--font-pixel); color: var(--wood-dark); background: #fff4d6; border: 2px solid var(--panel-deep); border-radius: 6px; padding: 3px 10px; }
+  .bb-stat.coins { color: #8a5a00; }
+  .bb-stat .stars { color: #e8a000; letter-spacing: 1px; }
+  .bb-actions { margin-left: auto; display: flex; gap: 6px; }
   .btn.small { font-size: 14px; padding: 3px 10px; border-bottom-width: 4px; }
   .btn:disabled { opacity: .45; cursor: default; }
-  .build-catalog { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; }
-  .cat-item {
-    flex: 0 0 auto; font: 700 13px var(--font-body); color: var(--ink); background: #fffaf0; cursor: pointer;
-    border: 2px solid var(--wood); border-radius: 6px; padding: 5px 10px;
-  }
-  .cat-item:hover { background: #fff1cf; }
+  .bb-sel { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-height: 30px; font-size: 14px; color: var(--ink); }
+  .bb-sel b { font-family: var(--font-pixel); color: var(--wood-dark); font-size: 15px; }
+  .bb-sel .hint { color: var(--ink-soft); }
+  .swatch { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--wood-dark); cursor: pointer; padding: 0; }
+  .swatch.on { outline: 3px solid #e8a000; }
+  .bb-cats { display: flex; gap: 4px; overflow-x: auto; padding-bottom: 2px; }
+  .bb-cat { flex: 0 0 auto; font: 700 13px var(--font-body); padding: 3px 9px; border-radius: 999px; border: 2px solid var(--panel-deep); background: #fffaf0; color: var(--ink); cursor: pointer; }
+  .bb-cat.on { border-color: var(--wood); background: #ffe7a8; }
+  .bb-grid { display: flex; gap: 6px; overflow-x: auto; padding: 2px 2px 6px; }
+  .bb-card { flex: 0 0 92px; display: grid; justify-items: center; gap: 2px; padding: 4px; border: 2px solid var(--panel-deep); border-radius: 8px; background: #fffaf0; cursor: pointer; font: 700 11px var(--font-body); color: var(--ink); text-align: center; }
+  .bb-card:hover { border-color: var(--wood); background: #fff1cf; transform: translateY(-2px); }
+  .bb-card.on { border-color: #e8a000; background: #ffe7a8; }
+  .bb-card.poor { opacity: .5; }
+  .bb-card canvas { width: 64px; height: 52px; image-rendering: pixelated; }
+  .bb-card .price { color: #8a5a00; font-family: var(--font-pixel); font-size: 12px; }
+  .bb-card .name { line-height: 1.15; min-height: 26px; display: flex; align-items: center; }
+  #bb-toast { position: fixed; left: 50%; top: 90px; transform: translateX(-50%); z-index: 50; font: 700 16px var(--font-pixel); color: #fff4d6;
+    background: rgba(40, 24, 16, .9); border: 2px solid #e8a000; border-radius: 8px; padding: 6px 14px; pointer-events: none; animation: toastin .25s ease-out; }
+  @keyframes toastin { from { transform: translateX(-50%) translateY(-10px); opacity: 0; } }
+  body.touch #build-bar { bottom: 4px; max-height: 46vh; overflow-y: auto; }
 
   /* ---------- fishing ---------- */
   #fishing {
@@ -348,18 +375,23 @@
   </div>
 
   <div id="build-bar" class="panel" hidden>
-    <div class="build-top">
-      <strong>Inrichten</strong>
-      <span id="build-selected" class="muted"></span>
-      <div class="build-actions">
-        <button class="btn alt small" type="button" id="build-turn">Draaien <kbd>R</kbd></button>
-        <button class="btn alt small" type="button" id="build-remove">Weghalen <kbd>Del</kbd></button>
-        <button class="btn alt small" type="button" id="build-undo">Ongedaan <kbd>Ctrl+Z</kbd></button>
+    <div class="bb-top">
+      <div class="bb-tabs" role="tablist">
+        <button type="button" class="bb-tab on" data-mode="buy">Kopen</button>
+        <button type="button" class="bb-tab" data-mode="build">Muren &amp; vloeren</button>
+      </div>
+      <div class="bb-stat" id="bb-mood" title="Sfeer van deze kamer"></div>
+      <div class="bb-stat coins" id="bb-coins"></div>
+      <div class="bb-actions">
+        <button class="btn alt small" type="button" id="build-undo" title="Ongedaan maken (Ctrl+Z)">&#8630;</button>
         <button class="btn small" type="button" id="build-done">Klaar <kbd>B</kbd></button>
       </div>
     </div>
-    <div class="build-catalog" id="build-catalog" aria-label="Meubels toevoegen"></div>
+    <div class="bb-sel" id="bb-sel"></div>
+    <div class="bb-cats" id="bb-cats"></div>
+    <div class="bb-grid" id="build-catalog" aria-label="Catalogus"></div>
   </div>
+  <div id="bb-toast" hidden></div>
 
   <div id="fishing" class="panel" hidden>
     <div class="who">Vissen</div>

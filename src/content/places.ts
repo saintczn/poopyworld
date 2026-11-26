@@ -24,7 +24,7 @@ export const PLACES: Place[] = [
   { id: 'villa', name: 'De Villa', blurb: 'Jullie huis, met de geiten, de vijver en Kroki.', map: { x: 176, y: 92 }, scene: 'garden', arrive: { x: 512, y: 300, facing: 'down' }, island: 'home', unlocked: () => true },
   { id: 'heartwood', name: 'Heartwood', blurb: 'Het dorp: plein, fontein, winkels en de bushalte naar het vliegveld.', map: { x: 192, y: 184 }, scene: 'village', arrive: { x: 22 * T, y: 11.5 * T, facing: 'down' }, island: 'home', unlocked: () => true },
   { id: 'puck', name: 'PUCK', blurb: 'Arcade en bar. Bitterbal Rush!', map: { x: 252, y: 214 }, scene: 'village', arrive: { x: 440, y: 352, facing: 'up' }, island: 'home', unlocked: () => true },
-  { id: 'hollowmere', name: 'Hollowmere', blurb: 'Het landhuis op de heuvel. Er klopt iets niet...', map: { x: 360, y: 118 }, scene: 'manor-grounds', arrive: { x: 9 * T, y: 15.2 * T, facing: 'up' }, island: 'home', unlocked: () => loadMystery().letter },
+  { id: 'hollowmere', name: 'Internaat Hollowmere', blurb: 'Het oude internaat op de heuvel. Een geheime club, een strenge conciërge en een Egyptisch geheim.', map: { x: 360, y: 118 }, scene: 'manor-grounds', arrive: { x: 9 * T, y: 15.2 * T, facing: 'up' }, island: 'home', unlocked: () => loadMystery().letter },
   { id: 'bali', name: 'Bali', blurb: 'Strand, Warung Bitterbal, Casa Umalas, schildpadden en een gevaarlijk aapje.', map: { x: 516, y: 262 }, scene: 'bali', arrive: { x: 3.9 * T, y: 15.3 * T, facing: 'right' }, island: 'bali', unlocked: () => loadBali().visited },
   { id: 'brasil', name: 'Rio', blurb: 'Copacabana: Gilly, Yara, Ben, penalty\'s, açaí en toekans.', map: { x: 508, y: 122 }, scene: 'brasil', arrive: { x: 3.6 * T, y: 11.8 * T, facing: 'right' }, island: 'brasil', unlocked: () => loadBrasil().visited },
   { id: 'paraty', name: 'Paraty', blurb: 'Het koloniale stadje waar de familie vandaan komt: keien, gekleurde deuren, schoeners en een waterglijbaan.', map: { x: 486, y: 152 }, scene: 'paraty', arrive: { x: 40.6 * T, y: 12.9 * T, facing: 'left' }, island: 'brasil', unlocked: () => loadParaty().visited },
@@ -32,7 +32,7 @@ export const PLACES: Place[] = [
 
 /** Which place a scene belongs to. */
 export function placeOf(scene: string): PlaceId {
-  if (scene === 'garden' || scene === 'house' || scene === 'feest') return 'villa';
+  if (['garden', 'house', 'feest', 'upstairs'].includes(scene)) return 'villa';
   if (scene === 'puck' || scene === 'bitterbal-rush') return 'puck';
   if (['manor-grounds', 'manor', 'cellar', 'attic', 'clocktower', 'tunnels', 'starchamber'].includes(scene)) return 'hollowmere';
   if (scene === 'bali' || scene === 'casa' || scene === 'surf') return 'bali';
@@ -46,12 +46,12 @@ export function currentGoal(): { place: PlaceId; text: string } {
   const m = loadMystery();
   const b = loadBali();
   if (!m.letter) return { place: 'villa', text: 'Kijk in de brievenbus bij jullie villa.' };
-  if (!m.seal1) return { place: 'hollowmere', text: 'Los het raadsel van landhuis Hollowmere op (oostkant van de onderste straat in Heartwood).' };
+  if (!m.seal1) return { place: 'hollowmere', text: 'Ga naar Internaat Hollowmere op de heuvel (oostkant van de onderste straat in Heartwood) en zoek de gouden scarabee.' };
   if (!m.letter2) return { place: 'villa', text: 'Er zit weer post in de brievenbus bij de villa...' };
-  if (!m.seal2) return { place: 'hollowmere', text: 'Hoofdstuk 2: sluip langs Grauw naar het luik in de studeerkamer en vind het tweede zegel.' };
+  if (!m.seal2) return { place: 'hollowmere', text: 'Hoofdstuk 2: na tienen sluip je langs Grauw naar het luik in de studeerkamer. Vind het Oog.' };
   if (!m.seal3) return { place: 'hollowmere', text: `Hoofdstuk 3: zoek de klok die nooit stilstaat, in de hal van Hollowmere.${m.clockOpen ? ` Platen gevonden: ${(m.records ?? []).length}/3.` : ''}` };
   if (!m.letter4) return { place: 'villa', text: 'Er zit weer post in de brievenbus...' };
-  if (!m.finale) return { place: 'hollowmere', text: m.seal4 ? 'Hoofdstuk 4: breng de vier zegels naar de Sterrenkamer, aan het einde van de tunnels.' : 'Hoofdstuk 4: de oude put achter het landhuis leidt naar de tunnels. Vind het vierde zegel.' };
+  if (!m.finale) return { place: 'hollowmere', text: m.seal4 ? 'Hoofdstuk 4: breng de vier amuletten naar de Sterrenkamer, aan het einde van de tunnels.' : 'Hoofdstuk 4: de oude put achter het internaat leidt naar de tunnels. Vind de ibis.' };
   if (!b.visited) return { place: 'heartwood', text: 'Neem de bus naar het vliegveld (bushalte in de onderste straat) en vlieg naar Bali.' };
   if (!b.started) return { place: 'bali', text: 'Ga langs bij Warung Bitterbal op het strand.' };
   if (!b.done) return { place: 'bali', text: `Zoek de spullen van Bram (${b.found.length}/${ITEMS.length} gevonden).` };

@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { WorldScene, type Arrival } from './WorldScene';
-import { loadMystery, saveMystery, FINALE } from '../content/mystery';
+import { loadMystery, saveMystery, FINALE, RESIDENT_LOOKS } from '../content/mystery';
 import { loadDates } from '../world/season';
 import { confetti } from '../world/festive';
 import type { Look } from '../characters/look';
@@ -55,6 +55,7 @@ export class StarChamberScene extends WorldScene {
     if (save.finale) this.placedSeals(true);
     this.interactables.push({ id: 'dais', at: { x: C.x, y: C.y + 46 }, who: 'Sokkel', lines: [], action: () => this.finale() });
     for (const x of [120, 520]) {
+      this.add.image(x + (x < 320 ? -40 : 40), 200, 'eg-obelisk').setOrigin(0.5, 1).setDepth(199);
       this.add.sprite(x, 200, 'hm-brazier', 0).setOrigin(0.5, 1).play('hm-brazier-burn').setDepth(200);
       this.add.image(x, 180, 'glow').setScale(0.9).setTint(0xffb050).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.6).setDepth(90000);
     }
@@ -73,9 +74,8 @@ export class StarChamberScene extends WorldScene {
 
   private placedSeals(instant = false) {
     const spots = [[-30, -8], [0, -18], [30, -8], [0, 2]];
-    ['seals:seal-gold', 'hm-seal-owl', 'hm-seal-cat', 'hm-seal-stag'].forEach((key, i) => {
-      const [tex, frame] = key.includes(':') ? key.split(':') : [key, undefined];
-      const img = this.add.image(C.x + spots[i][0], C.y + spots[i][1], tex, frame).setScale(tex === 'seals' ? 0.28 : 0.42).setDepth(C.y + 40);
+    ['eg-seal-scarab', 'hm-seal-owl', 'hm-seal-cat', 'hm-seal-stag'].forEach((tex, i) => {
+      const img = this.add.image(C.x + spots[i][0], C.y + spots[i][1], tex).setScale(0.42).setDepth(C.y + 40);
       if (!instant) {
         img.setPosition(this.player.x, this.player.y - 30).setAlpha(0);
         this.tweens.add({ targets: img, x: C.x + spots[i][0], y: C.y + spots[i][1], alpha: 1, duration: 900, delay: i * 500, ease: 'Sine.easeInOut' });
@@ -87,7 +87,7 @@ export class StarChamberScene extends WorldScene {
 
   private finale() {
     const m = loadMystery();
-    if (m.finale) { this.say('Sokkel', ['De vier zegels gloeien zacht in hun holtes.', 'Boven je straalt jullie ster.']); return; }
+    if (m.finale) { this.say('Sokkel', ['De vier amuletten gloeien zacht in hun holtes.', 'Boven je straalt jullie ster.']); return; }
     if (this.busy) return;
     this.busy = true;
     const name = (this.registry.get('playerName') as string) || 'jullie';
@@ -112,6 +112,10 @@ export class StarChamberScene extends WorldScene {
               const gs = this.add.sprite(320, 440, `${gk}-walk`, 0).setOrigin(0.5, 61 / 64).play(`${gk}-walk-up`).setDepth(400);
               this.tweens.add({ targets: gs, y: 360, duration: 1800, onComplete: () => {
                 gs.play(`${gk}-idle-up`);
+                // the club peeks in through the entrance
+                (['saar', 'daan', 'lotte', 'ravi'] as const).forEach((id, k) => {
+                  void this.addNPC(RESIDENT_LOOKS[id] as unknown as Look, 268 + k * 34, 420, 'up').then((s) => this.tweens.add({ targets: s, y: 396, duration: 700, delay: 1200 + k * 150 }));
+                });
                 this.say('Grauw', FINALE.grauw, () => this.ending(star, [o, beam]));
               } });
             });

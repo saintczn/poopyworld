@@ -2,7 +2,9 @@ import Phaser from 'phaser';
 import { WorldScene, type Arrival } from './WorldScene';
 import { paintRoom, roomWalls, type RoomSpec } from '../world/room';
 import { Darkness } from '../world/darkness';
-import { loadMystery, saveMystery, ATTIC, RECORDS } from '../content/mystery';
+import { loadMystery, saveMystery, ATTIC, RECORDS, CLUB, RESIDENT_LOOKS } from '../content/mystery';
+import { askText } from '../ui/memories';
+import type { Look } from '../characters/look';
 
 /**
  * The attic above Hollowmere: moonlight through a round window, dust sheets, old trunks,
@@ -99,8 +101,30 @@ export class AtticScene extends WorldScene {
     this.interactables.push({ id: 'ladder', at: { x: 560, y: 156 }, who: 'Ladder', lines: [], action: () => this.say('Ladder', ATTIC.ladder, () => this.travel('clocktower', { x: 320, y: 360, facing: 'up' })) });
 
     this.dark = new Darkness(this, 0.82);
-    if (!found.length) this.time.delayedCall(500, () => this.say('Zolder', ATTIC.enter));
+    if (!found.length) this.time.delayedCall(500, () => this.say('Zolder', ATTIC.enter, () => this.meeting()));
+    // the club sits around a candle on the floor
+    const clubSpots: Array<[string, number, number, 'up' | 'down' | 'left' | 'right']> = [['saar', 300, 300, 'right'], ['daan', 380, 300, 'left'], ['lotte', 330, 270, 'down'], ['ravi', 350, 334, 'up']];
+    if (save.club && !save.seal3) {
+      this.add.image(340, 304, 'candles', 'candle').setOrigin(0.5, 1).setDepth(304);
+      this.add.image(340, 290, 'glow').setScale(0.9).setTint(0xffb050).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.7).setDepth(95005);
+      for (const [id, x, y, f] of clubSpots) {
+        this.addNPC(RESIDENT_LOOKS[id] as unknown as Look, x, y, f);
+        this.solid(x - 8, y - 6, 16, 8);
+        this.interactables.push({ id: `club-${id}`, at: { x, y: y - 4 }, who: 'De club', lines: ['"Ssst. Vergadering. Zoek de platen en speel ze af op de grammofoon."'] });
+      }
+    }
     return { x: SPEC.door.x, y: SPEC.room.y + SPEC.room.h - 16, facing: 'up' };
+  }
+
+  /** The secret meeting: what was the password again? */
+  private meeting() {
+    const m = loadMystery();
+    if (!m.club || m.meeting) return;
+    this.say('Saar', ['Saar fluistert vanaf de vloer: "Je bent er. Maar eerst..."'], () => askText({ title: 'Geheime vergadering', text: CLUB.meetingQ, placeholder: 'het wachtwoord', ok: 'Fluister', max: 24 }, (t) => {
+      const mm = loadMystery(); mm.meeting = true; saveMystery(mm);
+      const right = t.trim().toLowerCase() === (mm.password ?? '').trim().toLowerCase();
+      this.say('De Club van het Oog', right ? CLUB.meetingRight : CLUB.meetingWrong(mm.password ?? 'bitterbal'));
+    }));
   }
 
   protected tick() {

@@ -2,7 +2,9 @@ import Phaser from 'phaser';
 import { WorldScene, type Arrival } from './WorldScene';
 import { Ambient, type LightSpot } from '../world/ambient';
 import { paintRoom, roomWalls, type RoomSpec } from '../world/room';
-import { loadMystery, saveMystery, PAGES, SEAL_FOUND, GRAUW, TRAPDOOR, CLOCK } from '../content/mystery';
+import { loadMystery, saveMystery, PAGES, SEAL_FOUND, GRAUW, TRAPDOOR, CLOCK, CLUB, HIERO, CURFEW, RESIDENTS, RESIDENT_LOOKS, stageOf } from '../content/mystery';
+import { askChoice, askText } from '../ui/memories';
+import { earn } from '../content/coins';
 import type { Look } from '../characters/look';
 
 /**
@@ -64,7 +66,15 @@ export class ManorScene extends WorldScene {
     this.place('portrait-a', 96, 108).setDepth(50);
     this.place('portrait-b', 152, 108).setDepth(50);
     this.place('portrait-c', 336, 108).setDepth(50);
-    this.add.image(244, 76, 'seals', 'seal-dark').setScale(0.75).setDepth(50).setAlpha(0.9);
+    // the inscription nobody can read (the decoder puzzle)
+    const hiero = this.add.image(244, 100, 'eg-hiero').setDepth(50);
+    if (save.hiero) { hiero.setTint(0xffe8a0); lights.push({ x: 244, y: 100, size: 80, colour: 0xffd060, always: 0.5 }); }
+    this.interactables.push({ id: 'hiero', at: { x: 244, y: 156 }, who: 'Inscriptie', lines: [], action: () => this.inscription(hiero) });
+    // Egypt in the hall
+    this.place('eg-sarcophagus', 340, 150, [30, 10]);
+    this.add.image(384, 96, 'eg-torch').setDepth(50);
+    this.add.image(104, 96, 'eg-torch').setDepth(50).setVisible(false);
+    this.interactables.push({ id: 'sarcophagus', at: { x: 340, y: 166 }, who: 'Sarcofaag', lines: ['Een gouden sarcofaag, rechtop tegen de muur. Op het bordje: "Meegenomen uit Luxor door O. Hollow, 1922. NIET OPENEN."', 'Daan heeft er een briefje op geplakt: "ECHT NIET OPENEN."'] });
     this.place('candelabra', 64, 150, [16, 8]); candle(64, 104);
     this.place('candelabra', 392, 150, [16, 8]); candle(392, 104);
     this.place('clock', 200, 142, [18, 10]);
@@ -78,7 +88,7 @@ export class ManorScene extends WorldScene {
     // journal pages
     const pageSpots = [{ x: 140, y: 270 }, { x: 330, y: 356 }];
     PAGES.forEach((pg, i) => {
-      const img = this.add.image(pageSpots[i].x, pageSpots[i].y, 'journal').setDepth(i === 0 ? 302 : pageSpots[i].y);
+      const img = this.add.image(pageSpots[i].x, pageSpots[i].y, 'eg-papyrus').setDepth(i === 0 ? 302 : pageSpots[i].y);
       this.tweens.add({ targets: img, y: img.y - 1, yoyo: true, repeat: -1, duration: 900 + i * 200 });
       this.interactables.push({
         id: `page-${i}`, at: { x: pageSpots[i].x, y: pageSpots[i].y + (i === 0 ? 36 : 6) }, who: pg.who, lines: [],
@@ -105,7 +115,7 @@ export class ManorScene extends WorldScene {
       id: 'gate', at: { x: DIVIDER.x - 6, y: GATE.y1 - 20 }, who: 'Ijzeren hek', lines: [],
       action: () => this.say('Ijzeren hek', this.gateOpen
         ? ['Het hek staat open. Erachter zie je een studeerkamer vol boeken.']
-        : ['Een zwaar ijzeren hek met het zegel van Hollow. Het zit muurvast.', 'Vlak ervoor ligt een stenen plaat in de vloer, met hetzelfde zegel.']),
+        : ['Een zwaar ijzeren hek met een gouden scarabee erop. Het zit muurvast.', 'Vlak ervoor ligt een stenen plaat in de vloer, met dezelfde scarabee.']),
     });
 
     // --- the study ---
@@ -115,7 +125,7 @@ export class ManorScene extends WorldScene {
     this.add.image(SHELF.x, SHELF.y, 'alcove').setOrigin(0.5, 1).setDepth(40);
     if (!save.seal1) {
       this.add.image(SHELF.x, SHELF.y - 4, 'slab').setOrigin(0.5, 1).setScale(0.5).setDepth(45);
-      this.seal = this.add.image(SHELF.x, SHELF.y - 14, 'seals', 'seal-gold').setOrigin(0.5, 1).setScale(0.4).setDepth(46);
+      this.seal = this.add.image(SHELF.x, SHELF.y - 14, 'eg-seal-scarab').setOrigin(0.5, 1).setScale(0.6).setDepth(46);
       this.tweens.add({ targets: this.seal, y: this.seal.y - 2, yoyo: true, repeat: -1, duration: 1100, ease: 'Sine.easeInOut' });
       lights.push({ x: SHELF.x, y: SHELF.y - 30, size: 90, colour: 0xffe27a, always: 0.6 });
     }
@@ -129,10 +139,16 @@ export class ManorScene extends WorldScene {
     this.place('candle', 580, 298).setDepth(331); candle(580, 288);
     this.place('candelabra', 712, 372, [16, 8]); candle(712, 326);
     this.place('portrait-small', 704, 100).setDepth(50);
+    this.place('eg-bastet', 458, 150, [22, 10]);
+    this.place('eg-canopic', 480, 384, [52, 10]);
+    this.interactables.push(
+      { id: 'bastet', at: { x: 458, y: 166 }, who: 'Kattenbeeld', lines: ['Een zwart beeld van een zittende kat, met een gouden oorbel.', 'Katten waren heilig in Egypte. Deze kijkt je aan alsof hij weet waar iets ligt.'] },
+      { id: 'canopic', at: { x: 480, y: 396 }, who: 'Kruiken', lines: ['Vier stenen kruiken met dekseltjes in de vorm van hoofdjes.', 'Lotte heeft er een sticker op geplakt: "Niet voor koekjes!!"'] },
+    );
 
     this.interactables.push(
       { id: 'telescope', at: { x: 700, y: 212 }, who: 'Telescoop', lines: ['Een koperen telescoop, gericht op het raam. Op een etiketje: "O. H. 1924".', 'Hij wijst precies naar de boekenkast. Of eigenlijk: naar één boek.'] },
-      { id: 'portrait', at: { x: 152, y: 156 }, who: 'Portret', lines: ['Een vrouw met een kroontje van sterren en een verrekijker in haar hand.', 'Op het bordje: "Odile Hollow, sterrenkundige". Ze lijkt je aan te kijken.'] },
+      { id: 'portrait', at: { x: 152, y: 156 }, who: 'Portret', lines: ['Een vrouw met een kroontje van sterren, een reishoed en een verrekijker in haar hand.', 'Op het bordje: "Odile Hollow. Stichter van het internaat, egyptologe en sterrenkundige." Ze lijkt je aan te kijken.'] },
       {
         id: 'shelf', at: { x: SHELF.x, y: SHELF.y + 18 }, who: 'Boekenkast', lines: [],
         action: () => {
@@ -148,13 +164,13 @@ export class ManorScene extends WorldScene {
         },
       },
       {
-        id: 'seal', at: { x: SHELF.x, y: SHELF.y + 14 }, who: 'Het eerste zegel', lines: [],
+        id: 'seal', at: { x: SHELF.x, y: SHELF.y + 14 }, who: 'De gouden scarabee', lines: [],
         action: () => {
           const m = loadMystery();
           if (!m.shelfOpen || m.seal1 || !this.seal) return;
           m.seal1 = true; saveMystery(m);
           this.tweens.add({ targets: this.seal, y: this.seal.y - 30, alpha: 0, duration: 900 });
-          this.say('Het eerste zegel', SEAL_FOUND);
+          this.say('De gouden scarabee', SEAL_FOUND);
           this.time.delayedCall(600, () => this.chapterBanner());
         },
       },
@@ -172,6 +188,7 @@ export class ManorScene extends WorldScene {
     });
 
     this.chapter2(save);
+    this.residents(save);
     this.interactables.push({
       id: 'clock', at: { x: 200, y: 160 }, who: 'Staande klok', lines: [], action: () => {
         const mm = loadMystery();
@@ -219,7 +236,7 @@ export class ManorScene extends WorldScene {
       const start = ROUTE[0];
       this.grauw = this.add.sprite(start.x, start.y, `${key}-idle`, 6).setOrigin(0.5, 61 / 64).play(`${key}-idle-down`);
     });
-    if (!save.caught) this.time.delayedCall(600, () => this.say('Hollowmere', ['Je hoort voetstappen... en ziet het schijnsel van een lantaarn.', ...GRAUW.hint]));
+    if (!save.caught) this.time.delayedCall(600, () => this.say('Internaat Hollowmere', [...CURFEW, ...GRAUW.hint]));
   }
 
   private updateGrauw(dt: number) {
@@ -285,6 +302,60 @@ export class ManorScene extends WorldScene {
         this.cameras.main.fadeIn(300);
       });
     });
+  }
+
+  // ================================================================ the boarding house
+
+  /** The four residents in the hall, except after ten o'clock (during chapter 2, when Grauw does his round). */
+  private residents(save: ReturnType<typeof loadMystery>) {
+    const curfew = !!save.letter2 && !save.seal2;
+    if (curfew) return;
+    const spots: Record<string, [number, number, 'up' | 'down' | 'left' | 'right']> = {
+      saar: [300, 214, 'down'], daan: [64, 236, 'right'], lotte: [360, 330, 'left'], ravi: [150, 356, 'up'],
+    };
+    const stage = stageOf(save);
+    for (const r of RESIDENTS) {
+      const [x, y, f] = spots[r.id];
+      this.addNPC(RESIDENT_LOOKS[r.id] as unknown as Look, x, y, f).then((npc) => {
+        if (!this.sys.isActive()) return;
+        this.solid(x - 8, y - 6, 16, 8);
+        // a little life: bob now and then
+        this.time.addEvent({ delay: 2200 + Math.random() * 1500, loop: true, callback: () => this.tweens.add({ targets: npc, y: y - 2, duration: 150, yoyo: true }) });
+      });
+      this.interactables.push({ id: `res-${r.id}`, at: { x, y: y - 4 }, who: r.name, lines: [], action: () => this.say(r.name, r.lines[Math.min(stage, r.lines.length - 1)]) });
+    }
+    // joining the club
+    if (save.letter && !save.club) this.time.delayedCall(700, () => this.joinClub());
+  }
+
+  private joinClub() {
+    this.say('Saar', CLUB.invite, () => askChoice('De Club van het Oog', CLUB.oathQ, CLUB.oath, (i) => {
+      this.say('De Club van het Oog', CLUB.oathAnswer[i] ?? CLUB.oathAnswer[0], () => askText({ title: 'Het wachtwoord', text: CLUB.passQ, placeholder: 'bijvoorbeeld: bitterbal', ok: 'Dit is het', max: 24 }, (pw) => {
+        const word = pw.trim() || 'bitterbal';
+        const m = loadMystery(); m.club = true; m.password = word; m.decoder = true; saveMystery(m);
+        this.say('De Club van het Oog', [...CLUB.passDone(word), ...CLUB.decoder], () => this.banner('Lid van De Club van het Oog', 'Het teken: twee keer tikken onder je oog.', '#ffe27a'));
+      }));
+    }));
+  }
+
+  /** The cartouche in the hall: readable with Saar's decoder (in Ons Boek). */
+  private inscription(img: Phaser.GameObjects.Image) {
+    const m = loadMystery();
+    if (m.hiero) { this.say('Inscriptie', HIERO.done); return; }
+    if (!m.decoder) { this.say('Inscriptie', [...HIERO.look, ...HIERO.noDecoder]); return; }
+    // show the glyphs big, so they are easy to compare
+    const cam = this.cameras.main;
+    const big = this.add.image(cam.width / 2, 62, 'eg-hiero').setScrollFactor(0).setScale(2.4).setDepth(300000);
+    this.say('Inscriptie', HIERO.look, () => askText({ title: 'De cartouche', text: `${HIERO.question} (De ontcijferaar staat in Ons Boek.)`, placeholder: 'vijf letters', ok: 'Lees voor', max: 12 }, (t) => {
+      big.destroy();
+      if (!t.trim()) return;
+      if (t.trim().toUpperCase() !== HIERO.word) { this.say('Inscriptie', HIERO.wrong); return; }
+      const mm = loadMystery(); mm.hiero = true; saveMystery(mm);
+      img.setTint(0xffe8a0);
+      this.cameras.main.flash(400, 255, 230, 150);
+      earn(300, 'inscriptie');
+      this.say('Inscriptie', HIERO.right, () => this.banner('Inscriptie ontcijferd!', 'Egyptische meubels staan nu in je catalogus (B in huis).', '#ffe27a'));
+    }));
   }
 
   private shelfOpenNow() {

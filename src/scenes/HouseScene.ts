@@ -2,11 +2,11 @@ import { PHOTO_KEY } from '../content/brasil';
 import { PRIZES, CABINETS, loadPuck } from '../content/puck';
 import { askChoice } from '../ui/memories';
 import { decorateHouse } from '../world/festive';
-import Phaser from 'phaser';
-import { WorldScene, type Arrival } from './WorldScene';
+import { type Arrival } from './WorldScene';
+import { HomeScene } from './HomeScene';
 import { Ambient, type LightSpot } from '../world/ambient';
-import { Decorator } from '../world/decorator';
-import { DEFAULT_HOUSE, type PlacedItem } from '../content/furniture';
+import { DEFAULT_HOUSE } from '../content/furniture';
+import type { HomeSpec } from '../world/homeRoom';
 
 /**
  * Inside the house: one open living room with a kitchen corner.
@@ -16,10 +16,14 @@ const ROOM = { x: 32, y: 128, w: 448, h: 256 };
 const WALL_TOP = 32;
 const MAP = { w: 512, h: 448 };
 const DOOR = { x: 256, w: 64 };
+const STAIRS = { x: 64, y: ROOM.y + ROOM.h };
+export const HOUSE_SPEC: HomeSpec = {
+  key: 'house', map: MAP, room: ROOM, wallTop: WALL_TOP, door: DOOR,
+  zones: [{ id: 'woonkamer', name: 'Woonkamer', x: ROOM.x, w: ROOM.w, wall: 'cream', floor: 'wood' }],
+};
 
-export class HouseScene extends WorldScene {
+export class HouseScene extends HomeScene {
   private ambient!: Ambient;
-  private decorator!: Decorator;
 
   constructor() {
     super('house');
@@ -32,7 +36,7 @@ export class HouseScene extends WorldScene {
     // The room is narrower than the screen: let the camera show it centred.
     cam.setBounds((MAP.w - 640) / 2, -20, 640, MAP.h + 20);
 
-    this.paintRoom();
+    this.paintDoormat();
     this.furnish();
     this.walls();
 
@@ -58,25 +62,13 @@ export class HouseScene extends WorldScene {
           this.say('Staande klok', [`Tik, tak. Het is ${hh}:${mm}.`, 'In PoopyWorld loopt de tijd gelijk met de echte tijd. Kijk maar eens buiten als het donker is.']);
         },
       },
-      { id: 'books', at: { x: 216, y: 158 }, who: 'Boekenkast', lines: ['Boeken, spelletjes en een leeg fotoalbum.', 'Het album wordt straks gevuld met jullie eigen herinneringen.'] },
-      { id: 'painting', at: { x: 300, y: 152 }, who: 'Schilderij', lines: ['Een schilderijtje van de bergen.', 'Deze muur wordt straks jullie herinneringsmuur, met foto\'s uit de Hub.'] },
-      { id: 'kitchen', at: { x: 356, y: 172 }, who: 'Keuken', lines: ['Een aanrecht met een fornuis en kastjes.', 'Straks kun je hier koken met wat je in de moestuin oogst.'] },
+      { id: 'books', at: { x: 216, y: 158 }, who: 'Boekenkast', lines: ['Boeken, spelletjes en een fotoalbum vol herinneringen.'] },
+      { id: 'kitchen', at: { x: 356, y: 172 }, who: 'Keuken', lines: ['Een aanrecht met een fornuis en kastjes.', 'Het ruikt hier altijd een beetje naar bitterballen.'] },
+      { id: 'stairs', at: { x: STAIRS.x + 40, y: STAIRS.y - 30 }, who: 'Trap', lines: [], action: () => this.travel('upstairs', { x: 120, y: 330, facing: 'right' }) },
       { id: 'fridge', at: { x: 460, y: 172 }, who: 'Koelkast', lines: ['Je opent de koelkast.', 'Bitterballen. Nog meer bitterballen. En helemaal achterin... een bakje aardbeien. Snel weer dicht.'] },
       { id: 'window', at: { x: 64, y: 156 }, who: 'Raam', lines: ['Buiten zie je de tuin, de vijver en de geitenwei.'] },
     );
     return { x: DOOR.x, y: 370, facing: 'up' };
-  }
-
-  /** The sofa and the table can be talked to wherever they are placed. */
-  private syncFurnitureTalk(items: PlacedItem[]) {
-    this.interactables = this.interactables.filter((i) => !i.id.startsWith('item-'));
-    for (const it of items) {
-      if (it.key.startsWith('sofa')) {
-        this.interactables.push({ id: `item-${it.id}`, at: { x: it.x, y: it.y + (it.key === 'sofa-back' ? 0 : -28) }, who: 'De bank', lines: ['Een zachte groene bank.', 'Hier komt straks filmavond. Popcorn of bitterballen?'] });
-      } else if (it.key === 'table') {
-        this.interactables.push({ id: `item-${it.id}`, at: { x: it.x, y: it.y + 14 }, who: 'Tafel', lines: ['Een houten tafel. Perfect voor een spelletje of een etentje voor twee.'] });
-      }
-    }
   }
 
   protected tick(time: number) {
@@ -87,44 +79,13 @@ export class HouseScene extends WorldScene {
     }
   }
 
-  private paintRoom() {
-    const floor = this.textures.get('floorwood').getSourceImage() as HTMLImageElement;
-    const walls = this.textures.get('walls').getSourceImage() as HTMLImageElement;
-    const key = 'house-room';
-    if (!this.textures.exists(key)) {
-      const tex = this.textures.createCanvas(key, MAP.w, MAP.h)!;
-      const c = tex.getContext();
-      c.imageSmoothingEnabled = false;
-      const rnd = new Phaser.Math.RandomDataGenerator(['house']);
-      // warm wooden floor
-      for (let y = ROOM.y; y < ROOM.y + ROOM.h; y += 32) {
-        for (let x = ROOM.x; x < ROOM.x + ROOM.w; x += 32) {
-          const row = rnd.pick([0, 0, 1, 2]);
-          c.drawImage(floor, 64, row * 32, 32, 32, x, y, 32, 32);
-        }
-      }
-      // floor in the doorway
-      for (let x = DOOR.x - DOOR.w / 2; x < DOOR.x + DOOR.w / 2; x += 32) c.drawImage(floor, 64, 0, 32, 32, x, ROOM.y + ROOM.h, 32, 16);
-      // back wall: cream paint with trim and skirting
-      for (let x = ROOM.x; x < ROOM.x + ROOM.w; x += 32) {
-        const sx = x === ROOM.x ? 192 : x === ROOM.x + ROOM.w - 32 ? 256 : 224;
-        c.drawImage(walls, sx, 0, 32, 96, x, WALL_TOP, 32, 96);
-      }
-      // soft shadow along the bottom of the wall
-      const grad = c.createLinearGradient(0, ROOM.y, 0, ROOM.y + 14);
-      grad.addColorStop(0, 'rgba(40,20,10,0.35)');
-      grad.addColorStop(1, 'rgba(40,20,10,0)');
-      c.fillStyle = grad;
-      c.fillRect(ROOM.x, ROOM.y, ROOM.w, 14);
-      // door mat
-      c.fillStyle = '#3a2418'; c.fillRect(DOOR.x - 26, ROOM.y + ROOM.h - 22, 52, 20);
-      c.fillStyle = '#9a4a32'; c.fillRect(DOOR.x - 24, ROOM.y + ROOM.h - 20, 48, 16);
-      c.fillStyle = '#c86a44'; c.fillRect(DOOR.x - 20, ROOM.y + ROOM.h - 17, 40, 10);
-      c.fillStyle = '#e9b27a';
-      for (let i = 0; i < 5; i++) c.fillRect(DOOR.x - 16 + i * 8, ROOM.y + ROOM.h - 13, 4, 2);
-      tex.refresh();
-    }
-    this.add.image(0, 0, key).setOrigin(0).setDepth(-1000);
+  private paintDoormat() {
+    const g = this.add.graphics().setDepth(-499);
+    g.fillStyle(0x3a2418); g.fillRect(DOOR.x - 26, ROOM.y + ROOM.h - 22, 52, 20);
+    g.fillStyle(0x9a4a32); g.fillRect(DOOR.x - 24, ROOM.y + ROOM.h - 20, 48, 16);
+    g.fillStyle(0xc86a44); g.fillRect(DOOR.x - 20, ROOM.y + ROOM.h - 17, 40, 10);
+    g.fillStyle(0xe9b27a);
+    for (let i = 0; i < 5; i++) g.fillRect(DOOR.x - 16 + i * 8, ROOM.y + ROOM.h - 13, 4, 2);
   }
 
   /** The thick wall tops around the room (drawn over everything at the edges). */
@@ -203,7 +164,6 @@ export class HouseScene extends WorldScene {
     this.wallItem('window', 64, 110);
     this.wallItem('window', 380, 104);
     this.wallItem('painting-wide', 160, 62);
-    this.wallItem('painting-small', 300, 96);
     this.familyPhoto(440, 64);
     this.prizes();
     decorateHouse(this as never, { tree: { x: 60, y: 222 }, shoe: { x: 184, y: 174 }, table: { x: 370, y: 262 } }, (this.registry.get('playerName') as string) || 'Poopy');
@@ -217,11 +177,13 @@ export class HouseScene extends WorldScene {
     this.place('fridge', 460, 150, [30, 18]);
     // fire in the hearth
     this.add.sprite(160, 134, 'campfire').setOrigin(0.5, 1).setScale(0.75).setDepth(145).play('fire');
-    this.decorator = new Decorator(this, ROOM, 'poopyworld.house.v1', DEFAULT_HOUSE,
-      (x, y, w, h) => this.solid(x, y, w, h), (items) => this.syncFurnitureTalk(items));
-    this.input.keyboard!.on('keydown-B', () => {
-      if (this.registry.get('started')) { this.player.halt(); this.decorator.toggle(); }
-    });
-    this.events.once('shutdown', () => { if (this.decorator.isActive) this.decorator.toggle(); });
+    // the stairs up to the bedroom and bathroom
+    this.add.image(STAIRS.x, STAIRS.y, 'home-stairs-up').setOrigin(0.5, 1).setDepth(STAIRS.y - 60);
+    this.solid(STAIRS.x - 32, STAIRS.y - 90, 64, 70);
+    this.setupBuild(HOUSE_SPEC, 'poopyworld.house.v1', DEFAULT_HOUSE, [
+      { x: ROOM.x, y: ROOM.y, w: ROOM.w, h: 34 },
+      { x: DOOR.x - 34, y: ROOM.y + ROOM.h - 44, w: 68, h: 44 },
+      { x: STAIRS.x - 34, y: STAIRS.y - 104, w: 68, h: 104 },
+    ]);
   }
 }

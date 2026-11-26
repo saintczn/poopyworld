@@ -11,6 +11,7 @@ import { loadPuck, PRIZES, CABINETS } from '../content/puck';
 import { loadCatches } from '../content/fish';
 import { loadMemories } from './memories';
 import { milestones, progress } from '../content/progress';
+import { LETTERS, letterText, loadLetters } from '../content/letters';
 import { loadFestive } from '../world/festive';
 import { daysTogether, loadDates } from '../world/season';
 
@@ -25,19 +26,19 @@ export function markPlayedToday() {
 }
 
 /** A pixel-art picture from the game's own art (drawn into a little canvas after the page renders). */
-function pic(key: string, scale = 2, frameW = 0) {
-  return `<canvas class="pic" data-key="${key}" data-scale="${scale}" data-fw="${frameW}"></canvas>`;
+function pic(key: string, scale = 2, frameW = 0, frame = 0) {
+  return `<canvas class="pic" data-key="${key}" data-scale="${scale}" data-fw="${frameW}" data-fi="${frame}"></canvas>`;
 }
 
 function drawPics(root: HTMLElement) {
   root.querySelectorAll<HTMLCanvasElement>('canvas.pic').forEach((cv) => {
-    const key = cv.dataset.key!, scale = Number(cv.dataset.scale), fw = Number(cv.dataset.fw);
+    const key = cv.dataset.key!, scale = Number(cv.dataset.scale), fw = Number(cv.dataset.fw), fi = Number(cv.dataset.fi ?? 0);
     const sp = (sprites as Record<string, [string, number, number, number, number]>)[key];
     const url = sp ? (sheets as Record<string, string>)[sp[0]] : (sheets as Record<string, string>)[key];
     if (!url) { cv.remove(); return; }
     const img = new Image();
     img.onload = () => {
-      const [x, y, w, h] = sp ? sp.slice(1) as number[] : [0, 0, fw || img.naturalWidth, img.naturalHeight];
+      const [x, y, w, h] = sp ? sp.slice(1) as number[] : [fw * fi, 0, fw || img.naturalWidth, img.naturalHeight];
       cv.width = Math.round(w * scale); cv.height = Math.round(h * scale);
       const c = cv.getContext('2d')!;
       c.imageSmoothingEnabled = false;
@@ -95,6 +96,20 @@ function pages(name: string): Page[] {
       <p class="muted small">${p.percent === 100 ? 'Alles ontdekt. Wat een avontuur.' : 'Weet je niet wat je moet doen? De kaart (M) wijst je de weg.'}</p>`,
     });
   }
+  {
+    const got = loadLetters().got;
+    const maker = loadDates().birthdays.map((b) => b.name).filter((n) => n && n !== name)[0] || 'je lief';
+    const items = Array.from({ length: got }, (_, i) => i).reverse().map((i) => {
+      const t = letterText(i, name, maker);
+      return `<details class="letter"${i === got - 1 ? ' open' : ''}><summary>Briefje ${i + 1}</summary>${t.map((l) => `<p>${esc(l)}</p>`).join('')}</details>`;
+    }).join('');
+    out.push({
+      title: 'Briefjes',
+      html: got
+        ? `<p class="muted small">${got} van de ${LETTERS.length} briefjes uit de brievenbus. Elke dag komt er een bij.</p>${items}`
+        : '<p>Nog geen briefjes. Kijk eens in de brievenbus bij de villa.</p>',
+    });
+  }
   out.push({
     title: 'Thuis',
     html: `<div class="stats">
@@ -106,19 +121,26 @@ function pages(name: string): Page[] {
     ${(pk.prizes ?? []).length ? `<p><b>In de woonkamer:</b> ${PRIZES.filter((p) => pk.prizes!.includes(p.id)).map((p) => esc(p.name.toLowerCase())).join(', ')}.</p>` : ''}`,
   });
   out.push({
-    title: 'Het mysterie van Hollowmere',
+    title: 'Internaat Hollowmere',
     html: `<div class="seals">
-      <div class="seal ${m.seal1 ? '' : 'missing'}">${pic('seal-gold', 1)}<span>Wolf</span></div>
-      <div class="seal ${m.seal2 ? '' : 'missing'}">${pic('hm-seal-owl', 1.6)}<span>Uil</span></div>
+      <div class="seal ${m.seal1 ? '' : 'missing'}">${pic('eg-seal-scarab', 1.6)}<span>Scarabee</span></div>
+      <div class="seal ${m.seal2 ? '' : 'missing'}">${pic('hm-seal-owl', 1.6)}<span>Oog</span></div>
       <div class="seal ${m.seal3 ? '' : 'missing'}">${m.seal3 ? pic('hm-seal-cat', 1.6) : '<span class="q">?</span>'}<span>${m.seal3 ? 'Kat' : '???'}</span></div>
-      <div class="seal ${m.seal4 ? '' : 'missing'}">${m.seal4 ? pic('hm-seal-stag', 1.6) : '<span class="q">?</span>'}<span>${m.seal4 ? 'Hert' : '???'}</span></div>
+      <div class="seal ${m.seal4 ? '' : 'missing'}">${m.seal4 ? pic('hm-seal-stag', 1.6) : '<span class="q">?</span>'}<span>${m.seal4 ? 'Ibis' : '???'}</span></div>
     </div>
     <div class="stats">
-      ${stat('zegels gevonden', `${[m.seal1, m.seal2, m.seal3, m.seal4].filter(Boolean).length} / 4`)}
+      ${stat('amuletten gevonden', `${[m.seal1, m.seal2, m.seal3, m.seal4].filter(Boolean).length} / 4`)}
       ${stat('keer betrapt door Grauw', m.caught ?? 0)}
       ${stat('keer betrapt door de Lantaarnkring', m.tunnelCaught ?? 0)}
-      ${stat('brieven van O. H.', (m.letter ? 1 : 0) + (m.letter2 ? 1 : 0))}
+      ${stat('brieven van O. H.', (m.letter ? 1 : 0) + (m.letter2 ? 1 : 0) + (m.letter4 ? 1 : 0))}
     </div>
+    ${m.club ? `<div class="club">
+      <h4>${pic('eg-emblem', 1.4)} De Club van het Oog</h4>
+      <p>Leden: Saar, Daan, Lotte, Ravi en jij. Het teken: twee keer tikken onder je oog.
+      Wachtwoord: <span class="spoiler" title="klik om te zien" onclick="this.classList.toggle('show')">${esc(m.password ?? '')}</span></p>
+      ${m.decoder ? `<p><b>Saar's hiërogliefen-ontcijferaar</b>${m.hiero ? ' (de inscriptie is ontcijferd!)' : ''}</p>
+      <div class="decoder">${'ABDEKLMNRSTOI'.split('').map((ch, i) => `<div>${pic('eg-glyphs', 2, 16, i)}<b>${ch === 'I' ? 'I/Y' : ch === 'O' ? 'O/W' : ch}</b></div>`).join('')}</div>` : ''}
+    </div>` : ''}
     <p class="muted">${m.finale ? 'Het geheim is opgelost. Boven de villa staat nu een ster met jullie naam.' : m.seal2 ? 'Het verhaal is nog niet af...' : m.seal1 ? 'Er komt nog post...' : m.letter ? 'Het pad naar de heuvel wacht.' : 'Kijk eens in de brievenbus.'}</p>`,
   });
   out.push({

@@ -274,7 +274,7 @@ export const sound = new Sound();
 
 /** Which song belongs to which scene (null: keep what is playing). */
 export function songFor(scene: string): string | null {
-  if (['garden', 'house', 'village'].includes(scene)) return 'home';
+  if (['garden', 'house', 'village', 'upstairs'].includes(scene)) return 'home';
   if (scene === 'feest') return 'finale';
   if (['puck', 'bitterbal-rush'].includes(scene)) return 'puck';
   if (['goat-mayhem', 'slippery-panic', 'strawberry-escape'].includes(scene)) return 'party';
