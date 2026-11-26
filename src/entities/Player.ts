@@ -1,5 +1,10 @@
 import Phaser from 'phaser';
 import { WALK_SPEED } from '../config';
+import { sound, type Sfx } from '../audio/sound';
+
+const INDOOR = ['house', 'casa', 'manor', 'attic', 'clocktower', 'puck', 'starchamber'];
+const SAND = ['bali', 'surf', 'brasil'];
+const STONE = ['cellar', 'tunnels', 'paraty'];
 
 export type Facing = 'down' | 'left' | 'right' | 'up';
 
@@ -10,6 +15,8 @@ export const FACING_ROW: Record<Facing, number> = { up: 0, left: 1, down: 2, rig
 export class Player extends Phaser.Physics.Arcade.Sprite {
   facing: Facing = 'down';
   private shadow: Phaser.GameObjects.Image;
+  private walked = 0;
+  private stepLeft = false;
 
   constructor(scene: Phaser.Scene, x: number, y: number, private look: string) {
     super(scene, x, y, `${look}-idle`, FACING_ROW.down * 3);
@@ -26,10 +33,11 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   }
 
   /** dx, dy are -1, 0 or 1. */
-  move(dx: number, dy: number) {
+  move(dx: number, dy: number, run = false) {
     const body = this.body as Phaser.Physics.Arcade.Body;
     const v = new Phaser.Math.Vector2(dx, dy);
-    if (v.lengthSq() > 0) v.normalize().scale(WALK_SPEED);
+    if (v.lengthSq() > 0) v.normalize().scale(WALK_SPEED * (run ? 1.65 : 1));
+    this.anims.timeScale = run ? 1.5 : 1;
     body.setVelocity(v.x, v.y);
 
     if (dx !== 0 || dy !== 0) {
@@ -68,6 +76,25 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     super.preUpdate(time, delta);
     this.setDepth(this.y);
     this.shadow.setPosition(Math.round(this.x), Math.round(this.y)).setDepth(this.y - 1);
+    const body = this.body as Phaser.Physics.Arcade.Body;
+    const speed = body.velocity.length();
+    if (speed > 1 && (Math.abs(body.deltaX()) > 0.05 || Math.abs(body.deltaY()) > 0.05)) {
+      this.walked += speed * delta / 1000;
+      if (this.walked > 26) { this.walked = 0; this.footstep(); }
+    } else this.walked = 18;
+  }
+
+  /** A soft step sound that fits the ground, and a little puff of dust outside. */
+  private footstep() {
+    const key = this.scene.scene.key;
+    const kind: Sfx = INDOOR.includes(key) ? 'wood' : SAND.includes(key) ? 'sand' : key === 'snow' ? 'snow' : 'step';
+    sound.sfx(kind);
+    if (INDOOR.includes(key) || STONE.includes(key)) return;
+    this.stepLeft = !this.stepLeft;
+    const tint = kind === 'sand' ? 0xe8d6a8 : kind === 'snow' ? 0xffffff : 0xcbb89a;
+    const side = this.facing === 'left' || this.facing === 'right' ? 0 : this.stepLeft ? -4 : 4;
+    const puff = this.scene.add.image(this.x + side, this.y - 1, 'dot').setTint(tint).setAlpha(0.7).setScale(2.2).setDepth(this.y - 2);
+    this.scene.tweens.add({ targets: puff, y: puff.y - 4, x: puff.x + (Math.random() - 0.5) * 6, alpha: 0, scale: 3.4, duration: 420, ease: 'Sine.easeOut', onComplete: () => puff.destroy() });
   }
 }
 

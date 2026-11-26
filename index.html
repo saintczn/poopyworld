@@ -59,6 +59,31 @@
     width: min(680px, calc(100% - 48px));
     padding: 14px 20px 12px;
   }
+  #touch { position: fixed; inset: 0; pointer-events: none; z-index: 30; }
+  #touch .stick { position: absolute; left: calc(18px + env(safe-area-inset-left, 0px)); bottom: 18px; width: 120px; height: 120px; border-radius: 50%;
+    background: rgba(255, 244, 220, .16); border: 2px solid rgba(255, 244, 220, .4); pointer-events: auto; touch-action: none; }
+  #touch .knob { position: absolute; left: 36px; top: 36px; width: 48px; height: 48px; border-radius: 50%; background: rgba(255, 244, 220, .75); box-shadow: 0 2px 0 rgba(0,0,0,.3); }
+  #touch .tbtn { position: absolute; pointer-events: auto; touch-action: none; border-radius: 50%; border: 2px solid #6a4428; background: #f4e8cc; color: #3a2418;
+    font: 700 22px var(--font-pixel); box-shadow: 0 3px 0 #6a4428; }
+  #touch .tbtn.down { transform: translateY(2px); box-shadow: 0 1px 0 #6a4428; }
+  #touch .act { right: calc(24px + env(safe-area-inset-right, 0px)); bottom: 34px; width: 74px; height: 74px; }
+  #touch .menu { right: calc(110px + env(safe-area-inset-right, 0px)); bottom: 22px; width: 46px; height: 46px; font-size: 18px; }
+  body.touch #hud .keys { display: none; }
+  body.touch #dialog { bottom: 150px; }
+  @media (orientation: portrait) { body.touch::after { content: 'Draai je telefoon een kwartslag voor het beste beeld'; position: fixed; top: 8px; left: 50%; transform: translateX(-50%);
+    background: #f4e8cc; color: #3a2418; padding: 6px 12px; border-radius: 6px; font: 700 13px var(--font-pixel); z-index: 40; white-space: nowrap; } }
+  #book .progress { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  #book .progress .bar { flex: 1; height: 12px; border: 2px solid var(--wood); border-radius: 6px; overflow: hidden; background: var(--panel-deep); }
+  #book .progress .bar i { display: block; height: 100%; background: var(--leaf); }
+  #book .checks { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 4px 16px; }
+  #book .checks h4 { margin: 6px 0 2px; font-family: var(--font-pixel); color: var(--wood); }
+  #book .checks ul { list-style: none; margin: 0; padding: 0; font-size: 13px; line-height: 1.5; color: var(--ink-soft); }
+  #book .checks li.done { color: var(--ink); font-weight: 700; }
+  #hud .keys { transition: opacity .8s, transform .8s; }
+  #hud.quiet .keys { opacity: 0; transform: translateY(-6px); pointer-events: none; }
+  #sound-btn.off { opacity: .45; text-decoration: line-through; }
+  #dialog.pop { animation: dlgpop .18s ease-out; }
+  @keyframes dlgpop { from { transform: translateX(-50%) translateY(14px) scale(.96); opacity: 0; } to { transform: translateX(-50%); opacity: 1; } }
   #dialog .who {
     display: inline-block; font-family: var(--font-pixel); font-weight: 700; font-size: 16px;
     color: var(--panel); background: var(--wood); padding: 2px 10px; border-radius: 4px; margin-bottom: 8px;
@@ -262,7 +287,9 @@
     <div class="badge panel" id="hud-name" hidden></div>
     <button class="hub-btn panel" type="button" id="hub-open">Hub <kbd>H</kbd></button>
     <button class="hub-btn panel" type="button" id="book-open">Ons Boek <kbd>J</kbd></button>
-    <div class="keys panel">Lopen <kbd>WASD</kbd> / <kbd>&larr;&uarr;&darr;&rarr;</kbd> &middot; Bekijken <kbd>E</kbd> &middot; Kaart <kbd>M</kbd> &middot; Boek <kbd>J</kbd> &middot; Stickers <kbd>1</kbd>-<kbd>6</kbd> &middot; Inrichten <kbd>B</kbd> (binnen) &middot; Poppetje <kbd>C</kbd></div>
+    <button class="hub-btn panel" type="button" id="map-open">Kaart <kbd>M</kbd></button>
+    <button class="hub-btn panel icon" type="button" id="sound-btn" aria-label="Geluid aan of uit">&#9835;</button>
+    <div class="keys panel">Lopen <kbd>WASD</kbd> / <kbd>&larr;&uarr;&darr;&rarr;</kbd> (rennen: <kbd>Shift</kbd>) &middot; Bekijken <kbd>E</kbd> &middot; Kaart <kbd>M</kbd> &middot; Boek <kbd>J</kbd> &middot; Stickers <kbd>1</kbd>-<kbd>6</kbd> &middot; Inrichten <kbd>B</kbd> (binnen) &middot; Poppetje <kbd>C</kbd> &middot; Geluid <kbd>N</kbd> &middot; Menu <kbd>Esc</kbd></div>
   </div>
 
   <div id="dialog" class="panel" hidden>

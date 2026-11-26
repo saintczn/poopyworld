@@ -6,8 +6,12 @@ import { Player } from '../entities/Player';
 import { Dialog } from '../ui/dialog';
 import { Fishing } from '../ui/fishing';
 import type { Look } from '../characters/look';
+import { sound } from '../audio/sound';
+import { SCENE_NAMES, rememberWhere } from '../world/where';
 
-type Keys = Record<'W' | 'A' | 'S' | 'D' | 'UP' | 'DOWN' | 'LEFT' | 'RIGHT', Phaser.Input.Keyboard.Key>;
+const INDOOR = new Set(['house', 'casa', 'manor', 'cellar', 'attic', 'clocktower', 'puck', 'starchamber']);
+
+type Keys = Record<'W' | 'A' | 'S' | 'D' | 'UP' | 'DOWN' | 'LEFT' | 'RIGHT' | 'SHIFT', Phaser.Input.Keyboard.Key>;
 
 /** Something you can look at or use. `at` is in pixels (where you stand / look). */
 export type Interactable = {
@@ -58,18 +62,25 @@ export abstract class WorldScene extends Phaser.Scene {
     const cam = this.cameras.main;
     cam.startFollow(this.player, true, 0.14, 0.14);
     cam.setRoundPixels(true);
-    cam.fadeIn(280, 20, 14, 10);
+    this.iris(true);
+    this.nameCard();
+    rememberWhere(this.scene.key, this.player.x, this.player.y);
+    this.time.addEvent({ delay: 4000, loop: true, callback: () => { if (this.registry.get('started') && !this.travelling) rememberWhere(this.scene.key, this.player.x, this.player.y); } });
 
-    this.keys = this.input.keyboard!.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT') as Keys;
+    this.keys = this.input.keyboard!.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,SHIFT') as Keys;
     const kb = this.input.keyboard!;
     const press = () => {
+      if (this.pause) { this.pauseChoose(); return; }
       if (this.fishing.isOpen) { this.fishing.press(); return; }
       this.interactPressed = true;
     };
     kb.on('keydown-E', press);
     kb.on('keydown-SPACE', press);
     kb.on('keydown-ENTER', press);
-    kb.on('keydown-ESC', () => { if (this.fishing.isOpen) this.fishing.close(); else this.escapePressed = true; });
+    kb.on('keydown-ESC', () => {
+      if (this.pause) { this.closePause(); return; }
+      if (this.fishing.isOpen) this.fishing.close(); else this.escapePressed = true;
+    });
     // Sticker emotes on keys 1-6.
     ['ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX'].forEach((k, i) => kb.on(`keydown-${k}`, () => this.showSticker(i)));
     kb.on('keydown-J', () => {
@@ -78,7 +89,17 @@ export abstract class WorldScene extends Phaser.Scene {
     kb.on('keydown-H', () => {
       if (this.registry.get('started') && !this.dialog.isOpen) { this.player.halt(); this.game.events.emit('open-hub'); }
     });
-    kb.on('keydown-M', () => this.openMap());
+    kb.on('keydown-M', () => { if (!this.pause) this.openMap(); });
+    kb.on('keydown-N', () => this.toggleSound());
+    const onMap = () => this.openMap();
+    this.game.events.on('open-map', onMap);
+    this.events.once('shutdown', () => this.game.events.off('open-map', onMap));
+    const onPause = () => { if (this.registry.get('started') && !this.dialog.isOpen && !this.travelling) this.openPause(); };
+    this.game.events.on('open-pause', onPause);
+    this.events.once('shutdown', () => this.game.events.off('open-pause', onPause));
+    this.pause = null;
+    kb.on('keydown-UP', () => this.pauseMove(-1)); kb.on('keydown-W', () => this.pauseMove(-1));
+    kb.on('keydown-DOWN', () => this.pauseMove(1)); kb.on('keydown-S', () => this.pauseMove(1));
     kb.on('keydown-C', () => {
       if (this.registry.get('started') && !this.dialog.isOpen) { this.player.halt(); this.game.events.emit('open-creator'); }
     });
@@ -94,6 +115,87 @@ export abstract class WorldScene extends Phaser.Scene {
       this.player.setPosition(x, y);
       cam.centerOn(x, y);
     }
+  }
+
+  // ---------- the pause menu (Esc) ----------
+
+  private pause: { box: Phaser.GameObjects.Container; items: Phaser.GameObjects.Text[]; sel: number; actions: Array<() => void> } | null = null;
+
+  private toggleSound() {
+    sound.unlock();
+    const on = sound.toggle();
+    document.getElementById('sound-btn')?.classList.toggle('off', !on);
+    const cam = this.cameras.main;
+    const t = this.add.text(cam.width - 12, cam.height - 12, on ? '♫ geluid aan' : '♫ geluid uit', { fontFamily: '"Pixelify Sans", monospace', fontSize: '12px', color: '#fff4dc', stroke: '#1a1018', strokeThickness: 4 })
+      .setOrigin(1, 1).setScrollFactor(0).setDepth(300000).setResolution(2);
+    this.tweens.add({ targets: t, alpha: 0, delay: 1200, duration: 400, onComplete: () => t.destroy() });
+    if (this.pause) this.closePause();
+  }
+
+  private openPause() {
+    if (this.pause) return;
+    this.player.halt();
+    this.registry.set('started', false);
+    sound.sfx('select');
+    const cam = this.cameras.main;
+    const font = '"Pixelify Sans", "Courier New", monospace';
+    const dim = this.add.rectangle(0, 0, cam.width, cam.height, 0x0a0610, 0.55).setOrigin(0);
+    const panel = this.add.rectangle(cam.width / 2, cam.height / 2 + 8, 236, 222, 0xf4e8cc).setStrokeStyle(4, 0x6a4428);
+    const title = this.add.text(cam.width / 2, cam.height / 2 - 78, 'Pauze', { fontFamily: font, fontSize: '18px', color: '#6a4428' }).setOrigin(0.5).setResolution(2);
+    const entries: Array<[string, () => void]> = [
+      ['Verder spelen', () => this.closePause()],
+      ['Kaart', () => { this.closePause(); this.openMap(); }],
+      ['Ons Boek', () => { this.closePause(); this.player.halt(); this.game.events.emit('open-book'); }],
+      ['Hub', () => { this.closePause(); this.player.halt(); this.game.events.emit('open-hub'); }],
+      [`Geluid: ${sound.muted ? 'uit' : 'aan'}`, () => this.toggleSound()],
+      ['Naar het titelscherm', () => {
+        this.closePause();
+        rememberWhere(this.scene.key, this.player.x, this.player.y);
+        this.registry.set('started', false);
+        this.game.events.emit('to-title');
+        this.cameras.main.fadeOut(400, 10, 8, 20);
+        this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('title'));
+      }],
+    ];
+    const items = entries.map(([label], i) => {
+      const t = this.add.text(cam.width / 2, cam.height / 2 - 46 + i * 24, label, { fontFamily: font, fontSize: '14px', color: '#3a2418' }).setOrigin(0.5).setResolution(2).setInteractive({ useHandCursor: true });
+      t.on('pointerover', () => { if (this.pause) { this.pause.sel = i; this.pauseHighlight(); } });
+      t.on('pointerdown', () => { if (this.pause) { this.pause.sel = i; this.pauseChoose(); } });
+      return t;
+    });
+    const keys = this.add.text(cam.width / 2, cam.height / 2 + 100, 'WASD lopen · Shift rennen · E bekijken · M kaart · J boek\nH hub · C poppetje · 1-6 stickers · N geluid', { fontFamily: font, fontSize: '8px', color: '#8a6a48', align: 'center' }).setOrigin(0.5).setResolution(2);
+    const box = this.add.container(0, 0, [dim, panel, title, keys, ...items]).setScrollFactor(0).setDepth(400000);
+    box.setAlpha(0);
+    this.tweens.add({ targets: box, alpha: 1, duration: 140 });
+    panel.setScale(0.9); this.tweens.add({ targets: panel, scale: 1, duration: 180, ease: 'Back.easeOut' });
+    this.pause = { box, items, sel: 0, actions: entries.map((e) => e[1]) };
+    this.pauseHighlight();
+  }
+
+  private pauseHighlight() {
+    if (!this.pause) return;
+    this.pause.items.forEach((t, i) => t.setColor(i === this.pause!.sel ? '#c0392b' : '#3a2418').setText((i === this.pause!.sel ? '♥ ' : '') + t.text.replace(/^♥ /, '')));
+  }
+
+  private pauseMove(d: number) {
+    if (!this.pause) return;
+    this.pause.sel = (this.pause.sel + d + this.pause.items.length) % this.pause.items.length;
+    sound.sfx('blip');
+    this.pauseHighlight();
+  }
+
+  private pauseChoose() {
+    if (!this.pause) return;
+    sound.sfx('confirm');
+    this.pause.actions[this.pause.sel]();
+  }
+
+  private closePause() {
+    if (!this.pause) return;
+    const box = this.pause.box;
+    this.pause = null;
+    box.destroy();
+    this.registry.set('started', true);
   }
 
   /** Opens the world map on top of this place. */
@@ -145,6 +247,7 @@ export abstract class WorldScene extends Phaser.Scene {
     this.sticker?.destroy();
     const s = this.add.image(this.player.x, this.player.y - 56, 'stickers', i).setOrigin(0.5, 1).setDepth(100001).setScale(0.2);
     this.sticker = s;
+    sound.sfx(i === 1 ? 'heart' : 'pop');
     this.tweens.add({ targets: s, scale: 1, duration: 160, ease: 'Back.easeOut' });
     this.tweens.add({ targets: s, alpha: 0, delay: 1800, duration: 300, onComplete: () => s.destroy() });
     const follow = () => { if (s.active) s.setPosition(Math.round(this.player.x), Math.round(this.player.y) - 56); };
@@ -163,8 +266,55 @@ export abstract class WorldScene extends Phaser.Scene {
     if (this.travelling) return;
     this.travelling = true;
     this.player.halt();
-    this.cameras.main.fadeOut(260, 20, 14, 10);
-    this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start(scene, { arrive }));
+    sound.sfx(INDOOR.has(scene) || INDOOR.has(this.scene.key) ? 'door' : 'whoosh');
+    this.iris(false, () => this.scene.start(scene, { arrive }));
+  }
+
+  /** A circle that closes around the player (leaving) or opens from them (arriving). */
+  private iris(opening: boolean, done?: () => void) {
+    const cam = this.cameras.main;
+    const g = this.add.graphics().setScrollFactor(0).setDepth(9999999);
+    const max = Math.hypot(cam.width, cam.height);
+    const T = 2400;
+    const state = { r: opening ? 0 : max };
+    const draw = () => {
+      if (!g.active) return;
+      const p = this.player;
+      const cx = p ? p.x - cam.worldView.x : cam.width / 2;
+      const cy = p ? p.y - 24 - cam.worldView.y : cam.height / 2;
+      g.clear();
+      g.lineStyle(T, 0x140e0a, 1);
+      g.strokeCircle(cx, cy, state.r + T / 2);
+    };
+    if (opening) { const p = this.player; cam.centerOn(p.x, p.y); }
+    draw();
+    this.tweens.add({
+      targets: state, r: opening ? max : 0, duration: opening ? 460 : 340, ease: opening ? 'Sine.easeIn' : 'Sine.easeInOut',
+      onUpdate: draw,
+      onComplete: () => { if (opening) g.destroy(); else { draw(); done?.(); } },
+    });
+  }
+
+  /** A little card with the name of the place, when you arrive somewhere new. */
+  private nameCard() {
+    const name = SCENE_NAMES[this.scene.key];
+    if (!name || this.registry.get('lastScene') === this.scene.key) return;
+    this.registry.set('lastScene', this.scene.key);
+    const cam = this.cameras.main;
+    const font = '"Pixelify Sans", "Courier New", monospace';
+    const t = this.add.text(cam.width / 2, 0, name[0], { fontFamily: font, fontSize: '16px', color: '#fff4c0', stroke: '#1a1018', strokeThickness: 4 })
+      .setOrigin(0.5, 0).setScrollFactor(0).setDepth(200001).setResolution(2);
+    const sub = name[1] ? this.add.text(cam.width / 2, 0, name[1], { fontFamily: font, fontSize: '10px', color: '#e8dcc0', stroke: '#1a1018', strokeThickness: 3 })
+      .setOrigin(0.5, 0).setScrollFactor(0).setDepth(200001).setResolution(2) : null;
+    const line = this.add.rectangle(cam.width / 2, 0, Math.max(60, t.width + 20), 1, 0xfff4c0).setScrollFactor(0).setDepth(200001).setScale(0, 1);
+    const items = [t, line, ...(sub ? [sub] : [])];
+    items.forEach((o) => o.setAlpha(0));
+    const y0 = 62;
+    t.y = y0 - 8; line.y = y0 + 22; if (sub) sub.y = y0 + 26;
+    this.tweens.add({ targets: items, alpha: 1, duration: 500, delay: 350 });
+    this.tweens.add({ targets: t, y: y0, duration: 500, delay: 350, ease: 'Back.easeOut' });
+    this.tweens.add({ targets: line, scaleX: 1, duration: 600, delay: 450, ease: 'Sine.easeOut' });
+    this.tweens.add({ targets: items, alpha: 0, delay: 3000, duration: 700, onComplete: () => items.forEach((o) => o.destroy()) });
   }
 
   /** A family member visiting: wanders between a few spots and stops to talk when you press E. */
@@ -233,7 +383,15 @@ export abstract class WorldScene extends Phaser.Scene {
       .setOrigin(0.5).setScrollFactor(0).setDepth(200000).setResolution(2).setAlpha(0);
     const t2 = this.add.text(cam.width / 2, 70 + t.height / 2 + 16, sub, { fontFamily: font, fontSize: '12px', color: '#f4ecd8', align: 'center', stroke: '#1a1018', strokeThickness: 4 })
       .setOrigin(0.5).setScrollFactor(0).setDepth(200000).setResolution(2).setAlpha(0);
+    sound.sfx('fanfare');
+    t.setScale(0.6);
+    this.tweens.add({ targets: t, scale: 1, duration: 600, ease: 'Back.easeOut' });
     this.tweens.add({ targets: [t, t2], alpha: 1, duration: 800, hold: 4500, yoyo: true, onComplete: () => { t.destroy(); t2.destroy(); } });
+    for (let i = 0; i < 18; i++) {
+      const star = this.add.image(cam.width / 2 + Phaser.Math.Between(-t.width / 2 - 20, t.width / 2 + 20), 70 + Phaser.Math.Between(-16, 16), 'glow')
+        .setScrollFactor(0).setDepth(199999).setScale(0.12).setTint(0xfff2a0).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0);
+      this.tweens.add({ targets: star, alpha: { from: 1, to: 0 }, scale: 0.3, y: star.y - Phaser.Math.Between(6, 26), delay: i * 60, duration: 900, onComplete: () => star.destroy() });
+    }
   }
 
   /** A twinkle that says "something here". Returns a function that removes it. */
@@ -255,7 +413,7 @@ export abstract class WorldScene extends Phaser.Scene {
 
   update(time: number) {
     this.tick(time);
-    if (!this.registry.get('started') || this.travelling) { this.interactPressed = false; this.hint?.setVisible(false); return; }
+    if (!this.registry.get('started') || this.travelling) { this.interactPressed = false; this.escapePressed = false; this.hint?.setVisible(false); return; }
     const k = this.keys;
     const interact = this.interactPressed;
     const escape = this.escapePressed;
@@ -269,12 +427,15 @@ export abstract class WorldScene extends Phaser.Scene {
       else if (interact) this.dialog.advance();
       return;
     }
+    if (escape) { this.openPause(); return; }
 
     const dx = (k.LEFT.isDown || k.A.isDown ? -1 : 0) + (k.RIGHT.isDown || k.D.isDown ? 1 : 0);
     const dy = (k.UP.isDown || k.W.isDown ? -1 : 0) + (k.DOWN.isDown || k.S.isDown ? 1 : 0);
-    this.player.move(dx, dy);
+    this.player.move(dx, dy, k.SHIFT.isDown);
 
+    const was = this.nearby;
     this.nearby = this.findNearby();
+    if (this.nearby && this.nearby !== was) { this.hint.setScale(0.4); this.tweens.add({ targets: this.hint, scale: 1, duration: 220, ease: 'Back.easeOut' }); }
     const bob = Math.sin(time / 180) > 0 ? -1 : 0;
     this.hint
       .setVisible(this.nearby !== null)
@@ -282,7 +443,7 @@ export abstract class WorldScene extends Phaser.Scene {
 
     if (interact && this.nearby) {
       this.player.halt();
-      if (this.nearby.action && this.nearby.lines.length === 0) this.nearby.action();
+      if (this.nearby.action && this.nearby.lines.length === 0) { sound.sfx('select'); this.nearby.action(); }
       else this.dialog.open(this.nearby.who, this.nearby.lines);
     }
   }

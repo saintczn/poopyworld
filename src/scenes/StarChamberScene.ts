@@ -137,6 +137,9 @@ export class StarChamberScene extends WorldScene {
 
   private credits(star: string) {
     this.registry.set('started', false);
+    const hud = document.getElementById('hud')!;
+    hud.hidden = true;
+    this.events.once('shutdown', () => { hud.hidden = false; });
     const lines = [
       'HET GEHEIM VAN HOLLOWMERE', '', 'EINDE', '', '',
       `Opgedragen aan ${star}`, '', 'die nooit opgaven,', 'niet voor Grauw,', 'niet voor de Lantaarnkring,', 'en niet voor elkaar.', '', '',

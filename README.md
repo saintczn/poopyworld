@@ -19,6 +19,16 @@ Het poppetje wordt nu nog alleen in deze browser bewaard; met accounts (mijlpaal
 
 Pixelart opnieuw klaarzetten: `python3 tools/build_assets.py /pad/naar/LPC` en `python3 tools/build_characters.py /pad/naar/LPC`
 
+## Afronding: titelscherm, geluid, feest
+
+- **Titelscherm**: een levend landschap dat voorbij schuift (molen, Hollowmere op de heuvel), je eigen poppetje loopt met Simba mee, af en toe komt er een geit, Buurman Mol of een meeuw langs. Volgt de echte tijd (dag, avondrood, nacht met sterren en vallende sterren), het seizoen en het weer. Menu: verder spelen (waar je de vorige keer was), Ons Boek, poppetje aanpassen, geluid. Laat ook zien hoeveel procent van de wereld ontdekt is en hoeveel dagen jullie samen zijn.
+- **Muziek en geluid**: alles wordt live gemaakt in de browser (geen bestanden). Elk gebied heeft een eigen liedje (thuis, PUCK, de feestspelletjes, Hollowmere met speeldoos, de donkere kelders en tunnels, de tikkende klokkentoren, Bali met gamelan-bellen, Brazilië in bossanova, de sneeuwbol, het vliegtuig, de Sterrenkamer en het feest). Effecten: voetstappen per ondergrond (gras, zand, sneeuw, hout), praatgeluidjes bij tekst, deuren, fanfare, stickers. **N** zet geluid aan of uit.
+- **Animaties**: cirkelovergang tussen plekken, naamkaartje als je ergens aankomt, stofwolkjes bij het lopen, tekst die zichzelf typt, sterretjes bij een banner, een E-hint die opspringt.
+- **Pauzemenu** (**Esc**): verder, kaart, boek, hub, geluid, terug naar het titelscherm, met alle toetsen op een rij.
+- **Telefoon**: joystick links, actieknop en menuknop rechts (alleen op touchscreens).
+- **Wereld ontdekt**: een checklist in Ons Boek met een percentage.
+- **Het Grote Feest**: als alles gedaan is (Hollowmere opgelost, Bram geholpen, schildpadjes naar zee, de familiefoto, alle stempels in Paraty) zit er een uitnodiging in de brievenbus. Het feest is 's nachts in de tuin: lampjesslingers, een taart, en iedereen is er (Gilly, Yara, Ben, Bram, Odile, Grauw, Buurman Mol, Simba). Bij de taart volgt de toost, vuurwerk, een rondje van Kroki boven de tuin en de aftiteling. De slingers blijven daarna hangen.
+
 ## PUCK Arcade
 
 In Heartwood Village kun je PUCK binnengaan. De rode kast speelt **Bitterbal Rush**: 45 seconden bitterballen vangen tegen Femke, Ricardo en Lotte (elk met eigen snelheid en tactiek). Goud = 3 punten, mosterd = even duizelig. Je verdient tickets en een record. De andere kasten komen later.

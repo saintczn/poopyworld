@@ -10,6 +10,7 @@ import { loadParaty, STAMPS } from '../content/paraty';
 import { loadPuck, PRIZES, CABINETS } from '../content/puck';
 import { loadCatches } from '../content/fish';
 import { loadMemories } from './memories';
+import { milestones, progress } from '../content/progress';
 import { loadFestive } from '../world/festive';
 import { daysTogether, loadDates } from '../world/season';
 
@@ -84,6 +85,16 @@ function pages(name: string): Page[] {
       <p class="muted small">Blader met de pijltjes of de knoppen. Sluiten met J of Esc.</p>
     </div>`,
   });
+  {
+    const all = milestones(), p = progress();
+    const groups = [...new Set(all.map((x) => x.group))];
+    out.push({
+      title: 'Wereld ontdekt',
+      html: `<div class="progress"><div class="bar"><i style="width:${p.percent}%"></i></div><b>${p.percent}%</b></div>
+      <div class="checks">${groups.map((g) => `<div><h4>${esc(g)}</h4><ul>${all.filter((x) => x.group === g).map((x) => `<li class="${x.done ? 'done' : ''}">${x.done ? '✓' : '○'} ${esc(x.label)}</li>`).join('')}</ul></div>`).join('')}</div>
+      <p class="muted small">${p.percent === 100 ? 'Alles ontdekt. Wat een avontuur.' : 'Weet je niet wat je moet doen? De kaart (M) wijst je de weg.'}</p>`,
+    });
+  }
   out.push({
     title: 'Thuis',
     html: `<div class="stats">

@@ -55,7 +55,7 @@ export class BootScene extends Phaser.Scene {
     const install = this.registry.get('installLook') as (l: Look) => Promise<string>;
     install(this.registry.get('firstLook')).then((key) => {
       this.registry.set('lookKey', key);
-      this.scene.start('garden');
+      this.scene.start('title');
     });
   }
 }

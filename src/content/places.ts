@@ -8,6 +8,7 @@ import { loadBali, ITEMS } from './bali';
 import { loadBrasil } from './brasil';
 import { loadParaty, STAMPS } from './paraty';
 import type { Arrival } from '../scenes/WorldScene';
+import { loadParty } from './progress';
 
 export type PlaceId = 'villa' | 'heartwood' | 'puck' | 'hollowmere' | 'bali' | 'brasil' | 'paraty';
 
@@ -31,7 +32,7 @@ export const PLACES: Place[] = [
 
 /** Which place a scene belongs to. */
 export function placeOf(scene: string): PlaceId {
-  if (scene === 'garden' || scene === 'house') return 'villa';
+  if (scene === 'garden' || scene === 'house' || scene === 'feest') return 'villa';
   if (scene === 'puck' || scene === 'bitterbal-rush') return 'puck';
   if (['manor-grounds', 'manor', 'cellar', 'attic', 'clocktower', 'tunnels', 'starchamber'].includes(scene)) return 'hollowmere';
   if (scene === 'bali' || scene === 'casa' || scene === 'surf') return 'bali';
@@ -61,5 +62,6 @@ export function currentGoal(): { place: PlaceId; text: string } {
   if (!pa.visited) return { place: 'brasil', text: 'Neem in Rio de bus naar Paraty (bij de taxi): daar komt de familie vandaan.' };
   if (pa.stamps.length < STAMPS.length) return { place: 'paraty', text: `Stempelkaart Paraty: ${pa.stamps.length}/${STAMPS.length}. Kerk, waterglijbaan, boottocht en de parkietjes.` };
   if (!b.turtles) return { place: 'bali', text: 'Help de babyschildpadjes naar zee: de schildpaddenopvang staat op het strand van Bali.' };
-  return { place: 'puck', text: 'Alles gedaan voor nu! Daag elkaar uit in PUCK of ga vissen. Wordt vervolgd...' };
+  if (!loadParty().done) return { place: 'villa', text: 'Er zit iets feestelijks in de brievenbus bij de villa...' };
+  return { place: 'puck', text: 'Alles ontdekt! Kijk naar jullie ster door de telescoop, daag elkaar uit in PUCK of ga vissen.' };
 }

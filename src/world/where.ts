@@ -1,0 +1,38 @@
+/** Names of places (shown when you arrive) and remembering where you were, to continue there next time. */
+export const SCENE_NAMES: Record<string, [string, string?]> = {
+  garden: ['De Villa', 'jullie tuin'],
+  house: ['Thuis'],
+  feest: ['Het Grote Feest', 'in de tuin van de villa'],
+  village: ['Heartwood', 'het dorp'],
+  puck: ['PUCK', 'arcade & bar'],
+  'manor-grounds': ['Hollowmere', 'het landhuis op de heuvel'],
+  manor: ['Landhuis Hollowmere'],
+  cellar: ['De Kelder'],
+  attic: ['De Zolder'],
+  clocktower: ['De Klokkentoren'],
+  tunnels: ['De Tunnels', 'onder de heuvel'],
+  starchamber: ['De Sterrenkamer'],
+  bali: ['Bali', 'Canggu, Indonesië'],
+  casa: ['Casa Umalas'],
+  snow: ['De Sneeuwbol'],
+  brasil: ['Rio de Janeiro', 'Copacabana, Brazilië'],
+  paraty: ['Paraty', 'Costa Verde, Brazilië'],
+};
+
+const KEY = 'poopyworld.where';
+/** Places where it is safe to pick up again after closing the game. */
+const RESUME = new Set(['garden', 'house', 'village', 'puck', 'manor-grounds', 'bali', 'casa', 'brasil', 'paraty']);
+
+export type Where = { scene: string; x: number; y: number };
+
+export function rememberWhere(scene: string, x: number, y: number) {
+  if (!RESUME.has(scene)) return;
+  try { localStorage.setItem(KEY, JSON.stringify({ scene, x: Math.round(x), y: Math.round(y) })); } catch { /* ignore */ }
+}
+
+export function loadWhere(): Where | null {
+  try {
+    const w = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Where | null;
+    return w && RESUME.has(w.scene) ? w : null;
+  } catch { return null; }
+}

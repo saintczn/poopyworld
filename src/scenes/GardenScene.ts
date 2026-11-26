@@ -4,7 +4,7 @@ import { sprites } from '../assets';
 import * as G from '../content/villaGarden';
 import { paintGround } from '../world/ground';
 import { WorldScene, type Arrival } from './WorldScene';
-import { Ambient, isWinter, type LightSpot } from '../world/ambient';
+import { Ambient, isWinter, phaseAt, type LightSpot } from '../world/ambient';
 import { Atmosphere } from '../world/atmosphere';
 import { decorateGarden } from '../world/festive';
 import { snowfall } from './SnowScene';
@@ -14,6 +14,8 @@ import { addCritter, GOAT, CHICKEN } from '../world/critters';
 import { loadMystery, saveMystery, LETTER, LETTER2, LETTER4 } from '../content/mystery';
 import { starName } from './StarChamberScene';
 import { askText } from '../ui/memories';
+import { storyDone, loadParty, saveParty } from '../content/progress';
+import { PARTY_INVITE, PARTY_SPOT } from '../content/party';
 
 const T = TILE;
 
@@ -21,8 +23,8 @@ const T = TILE;
 export class GardenScene extends WorldScene {
   private ambient!: Ambient;
 
-  constructor() {
-    super('garden');
+  constructor(key = 'garden') {
+    super(key);
   }
 
   private atmo!: Atmosphere;
@@ -67,6 +69,11 @@ export class GardenScene extends WorldScene {
         if (!m.letter) { m.letter = true; saveMystery(m); this.say('Brievenbus', LETTER); }
         else if (m.seal1 && !m.letter2) { m.letter2 = true; saveMystery(m); this.say('Brievenbus', LETTER2); }
         else if (m.seal3 && !m.letter4) { m.letter4 = true; saveMystery(m); this.say('Brievenbus', LETTER4); }
+        else if (storyDone() && !loadParty().done) {
+          const p = loadParty(); p.invited = true; saveParty(p);
+          this.say('Brievenbus', PARTY_INVITE((this.registry.get('playerName') as string) || ''), () => this.travel('feest', { x: PARTY_SPOT.x, y: PARTY_SPOT.y + 64, facing: 'up' }));
+        }
+        else if (loadParty().done) this.say('Brievenbus', ['Een kaartje met confetti erop: "Wat een feest was dat. Tot de volgende keer! — iedereen"', 'Er zit nog een beetje confetti in de brievenbus. Dat gaat er nooit meer uit.']);
         else if (m.finale) this.say('Brievenbus', ['Een laatste kaartje, met een sterretje erop getekend: "Dank jullie wel. Kijk omhoog. — O."']);
         else if (m.letter4) this.say('Brievenbus', ['De laatste brief van O. H. heb je al. Het begin is de oude put achter het landhuis.']);
         else if (m.seal2) this.say('Brievenbus', ['Leeg. Ergens in de verte slaat een klok. "Zoek de klok die nooit stilstaat..."']);
@@ -75,11 +82,13 @@ export class GardenScene extends WorldScene {
     }
     this.addKroki();
     this.addGoats();
+    if (isWinter()) this.winter();
+    if (this.scene.key !== 'garden') return { x: G.spawn.x, y: G.spawn.y };
+    if (loadParty().done) this.partyLights();
     this.addVisitor('Gilly', GILLY_LOOK, [{ x: 300, y: 380 }, { x: 330, y: 560 }, { x: 140, y: 360 }, { x: 420, y: 500 }], gillyRamble);
     this.addVisitor('Yara', YARA_LOOK, [{ x: 640, y: 300 }, { x: 700, y: 410 }, { x: 760, y: 330 }, { x: 600, y: 420 }], yaraTalk, 26);
     this.addVisitor('Buurman Mol', { sprite: 'mole', feet: 46 / 48 }, [{ x: 400, y: 252 }, { x: 560, y: 262 }, { x: 740, y: 252 }, { x: 800, y: 196 }, { x: 470, y: 300 }], molTalk, 30);
     this.addVisitor('Simba', { sprite: 'cat', feet: 30 / 32 }, [{ x: 620, y: 470 }, { x: 520, y: 380 }, { x: 700, y: 560 }, { x: 860, y: 420 }, { x: 460, y: 520 }], simbaTalk, 20);
-    if (isWinter()) this.winter();
     this.addVisitor('Ben', BEN_LOOK, [{ x: 300, y: 250 }, { x: 250, y: 290 }, { x: 360, y: 280 }], benTalk, 22);
     return { x: G.spawn.x, y: G.spawn.y };
   }
@@ -217,8 +226,30 @@ export class GardenScene extends WorldScene {
     void cam;
   }
 
+  /** After the party, the lantern string stays up in the garden. */
+  protected partyLights() {
+    const pts = PARTY_SPOT.lanterns;
+    const cols = [0xff8a8a, 0xffd070, 0x9ee06a, 0x8ac8ff, 0xffa8e0];
+    const g = this.add.graphics().setDepth(PARTY_SPOT.y - 120);
+    for (let k = 0; k < pts.length - 1; k++) {
+      const [a, b] = [pts[k], pts[k + 1]];
+      g.lineStyle(1, 0x2a1a10, 0.8);
+      const curve = new Phaser.Curves.QuadraticBezier(new Phaser.Math.Vector2(a.x, a.y), new Phaser.Math.Vector2((a.x + b.x) / 2, Math.max(a.y, b.y) + 22), new Phaser.Math.Vector2(b.x, b.y));
+      curve.draw(g, 24);
+      curve.getSpacedPoints(8).forEach((p, i) => {
+        if (i === 0) return;
+        const c = cols[(k * 8 + i) % cols.length];
+        this.add.image(p.x, p.y + 3, 'dot').setScale(3).setTint(c).setDepth(PARTY_SPOT.y - 119);
+        const glow = this.add.image(p.x, p.y + 3, 'glow').setScale(0.16).setTint(c).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.6).setDepth(90010);
+        this.tweens.add({ targets: glow, alpha: 0.3, duration: 900 + i * 90, yoyo: true, repeat: -1 });
+      });
+    }
+    for (const p of pts) this.add.rectangle(p.x, p.y + 30, 3, 60, 0x4a3020).setOrigin(0.5, 1).setDepth(p.y + 30);
+  }
+
   protected tick(time: number) {
     this.ambient.update(time);
+    if (this.scene.key !== 'garden') return;
     // Walking up the stairs into the doorway also goes inside.
     const p = this.player;
     if (p && this.registry.get('started') && Math.abs(p.x - G.doorway.x) < 24 && p.y < G.doorway.y && p.facing === 'up') this.enterHouse();
@@ -323,7 +354,7 @@ export class GardenScene extends WorldScene {
     const flowers = G.flowers.filter(([k]) => k.startsWith('flowers')).map(([, fx, fy]) => ({ x: fx * T, y: fy * T }));
     const p = G.pond;
     this.ambient = new Ambient(this, { w: G.MAP_W * T, h: G.MAP_H * T }, lights, flowers,
-      { x: (p.x + 0.8) * T, y: (p.y + 0.9) * T, w: (p.w - 1.6) * T, h: (p.h - 1.8) * T });
+      { x: (p.x + 0.8) * T, y: (p.y + 0.9) * T, w: (p.w - 1.6) * T, h: (p.h - 1.8) * T }, false, this.scene.key === 'feest' ? phaseAt(22) : undefined);
   }
 
   /** Keeps the player out of the forest edges. */
