@@ -8,6 +8,7 @@ import { Fishing } from '../ui/fishing';
 import type { Look } from '../characters/look';
 import { sound } from '../audio/sound';
 import { earn } from '../content/coins';
+import { isBirthday, loadBirthday } from '../content/birthday';
 import { SCENE_NAMES, rememberWhere } from '../world/where';
 
 const INDOOR = new Set(['house', 'upstairs', 'casa', 'manor', 'cellar', 'attic', 'clocktower', 'puck', 'starchamber']);
@@ -64,6 +65,8 @@ export abstract class WorldScene extends Phaser.Scene {
     cam.startFollow(this.player, true, 0.14, 0.14);
     cam.setRoundPixels(true);
     this.iris(true);
+    // on her birthday, after the first present: a golden crown
+    this.crown = isBirthday() && loadBirthday().step >= 1 ? this.add.image(0, 0, 'home-crown').setOrigin(0.5, 1) : undefined;
     this.nameCard();
     rememberWhere(this.scene.key, this.player.x, this.player.y);
     this.time.addEvent({ delay: 4000, loop: true, callback: () => { if (this.registry.get('started') && !this.travelling) rememberWhere(this.scene.key, this.player.x, this.player.y); } });
@@ -267,9 +270,11 @@ export abstract class WorldScene extends Phaser.Scene {
     if (this.travelling) return;
     this.travelling = true;
     this.player.halt();
-    sound.sfx(INDOOR.has(scene) || INDOOR.has(this.scene.key) ? 'door' : 'whoosh');
+    sound.sfx(INDOOR.has(scene) || INDOOR.has(this.scene.key) || scene.startsWith('shop-') || this.scene.key.startsWith('shop-') ? 'door' : 'whoosh');
     this.iris(false, () => this.scene.start(scene, { arrive }));
   }
+
+  private crown?: Phaser.GameObjects.Image;
 
   /** A circle that closes around the player (leaving) or opens from them (arriving). */
   private iris(opening: boolean, done?: () => void) {
@@ -414,6 +419,8 @@ export abstract class WorldScene extends Phaser.Scene {
   // ---------- every frame ----------
 
   update(time: number) {
+    if (this.crown && this.player) this.crown.setPosition(Math.round(this.player.x), Math.round(this.player.y - 37)).setDepth(this.player.depth + 1);
+    else if (!this.crown && this.player && isBirthday() && this.registry.get('crown')) this.crown = this.add.image(0, 0, 'home-crown').setOrigin(0.5, 1);
     this.tick(time);
     if (!this.registry.get('started') || this.travelling) { this.interactPressed = false; this.escapePressed = false; this.hint?.setVisible(false); return; }
     const k = this.keys;

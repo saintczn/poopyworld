@@ -12,6 +12,7 @@ import { loadCatches } from '../content/fish';
 import { loadMemories } from './memories';
 import { milestones, progress } from '../content/progress';
 import { LETTERS, letterText, loadLetters } from '../content/letters';
+import { loadBirthdayPhotos } from '../content/birthday';
 import { loadFestive } from '../world/festive';
 import { daysTogether, loadDates } from '../world/season';
 
@@ -108,6 +109,13 @@ function pages(name: string): Page[] {
       html: got
         ? `<p class="muted small">${got} van de ${LETTERS.length} briefjes uit de brievenbus. Elke dag komt er een bij.</p>${items}`
         : '<p>Nog geen briefjes. Kijk eens in de brievenbus bij de villa.</p>',
+    });
+  }
+  {
+    const photos = Object.entries(loadBirthdayPhotos()).sort((a, b) => Number(b[0]) - Number(a[0]));
+    if (photos.length) out.push({
+      title: 'Verjaardag',
+      html: photos.map(([y, url]) => `<figure class="bday"><img src="${url}" alt="Verjaardagsfoto ${y}"><figcaption>19 december ${esc(y)}</figcaption></figure>`).join(''),
     });
   }
   out.push({

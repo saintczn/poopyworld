@@ -85,7 +85,7 @@ export const TOAST = (name: string, stats: { turtles: number; fish: number; caug
 });
 
 export const CREDITS = (name: string, maker: string) => [
-  'POOPYWORLD', '', 'een wereld voor jullie twee', '', '', `voor ${name}`, '', '',
+  'POOPYWORLD', '', '', `voor ${name}`, '', '',
   'MET', '',
   'Gilly · de vissen · de gele M&M\'s',
   'Yara · heeft altijd gelijk',

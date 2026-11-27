@@ -87,9 +87,10 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   /** A soft step sound that fits the ground, and a little puff of dust outside. */
   private footstep() {
     const key = this.scene.scene.key;
-    const kind: Sfx = INDOOR.includes(key) ? 'wood' : SAND.includes(key) ? 'sand' : key === 'snow' ? 'snow' : 'step';
+    const indoor = INDOOR.includes(key) || key.startsWith('shop-');
+    const kind: Sfx = indoor ? 'wood' : SAND.includes(key) ? 'sand' : key === 'snow' ? 'snow' : 'step';
     sound.sfx(kind);
-    if (INDOOR.includes(key) || STONE.includes(key)) return;
+    if (indoor || STONE.includes(key)) return;
     this.stepLeft = !this.stepLeft;
     const tint = kind === 'sand' ? 0xe8d6a8 : kind === 'snow' ? 0xffffff : 0xcbb89a;
     const side = this.facing === 'left' || this.facing === 'right' ? 0 : this.stepLeft ? -4 : 4;

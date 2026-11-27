@@ -19,6 +19,28 @@ Het poppetje wordt nu nog alleen in deze browser bewaard; met accounts (mijlpaal
 
 Pixelart opnieuw klaarzetten: `python3 tools/build_assets.py /pad/naar/LPC` en `python3 tools/build_characters.py /pad/naar/LPC`
 
+## Intro
+
+De eerste keer dat het spel start, speelt er een korte animatie als een prentenboek: sterren, een meisje uit Paraty en een jongen uit Nederland op twee eilandjes, een vliegtuigje dat een lijn tussen ze trekt, twee hartjes die elkaar vinden, en dan groeit er een klein wereldje met de villa, bomen, de vijver, Kroki, Simba, een geit, het schildpadje en Buurman Mol. Overslaan met Enter. Terugkijken kan via "Intro bekijken" op het titelscherm (of met `?intro` achter de link).
+
+## Winkels in Heartwood
+
+Alle winkels zijn nu binnen te bezoeken:
+- **Café Heartwood** (Barista Noor): koffie, appeltaart, bitterballen, açaí; ga aan een tafeltje zitten.
+- **Algemene Winkel** (Meneer Kok): snoep, zaadjes en krasloten (met een kleine kans op 500 muntjes).
+- **Postkantoor** (Postbode Wim): stuur een kaartje naar Gilly, Yara, Ben, Bram, Buurman Mol of Saar. De volgende dag ligt hun antwoord in de brievenbus.
+- **Museum** (Conservator Mies): vitrines met wat jullie vonden: vissen, de amuletten, Bali, Brazilië.
+- **Hengel & Haak** (Visboer Henk): laat je vangsten zien, 50 muntjes per nieuwe soort.
+
+## 19 december: haar verjaardag
+
+- Het titelscherm feliciteert haar, er zweven ballonnen en er speelt Happy Birthday. In de weken ervoor telt het af ("nog 5 nachtjes slapen").
+- In de tuin hangen ballonnen en een spandoek. In de brievenbus ligt een verjaardagsbrief met de eerste aanwijzing.
+- Een speurtocht langs de winkels: het café (een gouden kroontje, dat ze de hele dag op heeft), het postkantoor (een pakket uit Brazilië van Gilly), het museum (een vitrine "De Jarige") en Hengel & Haak (een flessenpost).
+- Thuis in de woonkamer: SURPRISE! Iedereen is er. Kaarsjes uitblazen (zo snel mogelijk op E drukken), een groepsfoto voor Ons Boek en een laatste brief.
+- Daarna staan ballonnen, een cadeaustapel en de taart in de bouwcatalogus.
+- Testen: zet `?date=2026-12-19` achter de link.
+
 ## Dagelijkse briefjes
 
 Elke dag zit er een nieuw briefje van je lief in de brievenbus bij de villa (60 in totaal, één per dag). Als er post is, zweeft er een envelopje boven de brievenbus. Alle gelezen briefjes staan terug te lezen in Ons Boek, op de pagina Briefjes. Ondertekend met de tweede naam uit "Belangrijke datums" in de Hub.

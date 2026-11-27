@@ -9,6 +9,7 @@ import { sprites } from '../assets';
 import { FURNITURE, FURNITURE_BY_KEY, CATS, SWATCHES, WALLPAPERS, FLOORS, type FurnitureDef, type PlacedItem, type Cat } from '../content/furniture';
 import { coins, spend, earn, setCoins } from '../content/coins';
 import { loadMystery } from '../content/mystery';
+import { loadBirthday, everCelebrated } from '../content/birthday';
 import { paintHome, loadSurfaces, saveSurfaces, surfacePreview, type HomeSpec, type Surfaces, type Rect } from './homeRoom';
 import { sound } from '../audio/sound';
 
@@ -519,11 +520,13 @@ export class Decorator {
       const m = loadMystery();
       for (const f of FURNITURE) {
         if (f.hidden || (this.cat !== 'alles' && f.cat !== this.cat)) continue;
-        const locked = (f.unlock === 'hiero' && !m.hiero) || (f.unlock === 'finale' && !m.finale);
+        const bd = loadBirthday();
+        const bdayOk = everCelebrated() || (f.key === 'balloons' && bd.step >= 2) || (f.key === 'gifts' && bd.step >= 3);
+        const locked = (f.unlock === 'hiero' && !m.hiero) || (f.unlock === 'finale' && !m.finale) || (f.unlock === 'bday' && !bdayOk);
         if (locked) {
           const cv = this.thumb(f);
           const c = cv.getContext('2d')!; c.globalCompositeOperation = 'source-atop'; c.fillStyle = 'rgba(40,30,30,.85)'; c.fillRect(0, 0, 64, 52);
-          card(cv, '🔒 ' + (f.unlock === 'hiero' ? 'Ontcijfer de inscriptie in Hollowmere' : 'Los het geheim van Hollowmere op'), f.price, false, () => { sound.sfx('error'); this.toast('Nog op slot'); });
+          card(cv, '🔒 ' + (f.unlock === 'hiero' ? 'Ontcijfer de inscriptie in Hollowmere' : f.unlock === 'bday' ? 'Een verrassing voor 19 december' : 'Los het geheim van Hollowmere op'), f.price, false, () => { sound.sfx('error'); this.toast('Nog op slot'); });
           continue;
         }
         card(this.thumb(f), f.name, f.price, this.placing?.def.key === f.key, () => this.startPlacing(f));

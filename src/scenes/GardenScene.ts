@@ -17,6 +17,9 @@ import { askText } from '../ui/memories';
 import { storyDone, loadParty, saveParty } from '../content/progress';
 import { LETTERS, letterText, letterWaiting, takeLetter, loadLetters, dayKey } from '../content/letters';
 import { earn } from '../content/coins';
+import { isBirthday, loadBirthday, saveBirthday, BDAY_LETTER } from '../content/birthday';
+import { takeReply, replyWaiting } from '../content/shops';
+import { sound } from '../audio/sound';
 import { loadDates } from '../world/season';
 import { PARTY_INVITE, PARTY_SPOT } from '../content/party';
 
@@ -61,6 +64,7 @@ export class GardenScene extends WorldScene {
       this.interactables.push({ id: 'star', at: { x: G.house.x + 300, y: G.house.y + 276 }, who: 'Telescoop', lines: [], action: () => this.lookAtStar() });
     }
     decorateGarden(this, { x: G.house.x, y: G.house.y, w: 320 }, { x: G.house.x + 80, y: G.house.y + 300 });
+    if (isBirthday()) this.birthdayGarden();
     const pond = this.interactables.find((i) => i.id === 'pond');
     if (pond) { pond.lines = []; pond.who = 'Vissen'; pond.action = () => this.startFishing(); }
     const mailbox = this.interactables.find((i) => i.id === 'mailbox');
@@ -70,6 +74,17 @@ export class GardenScene extends WorldScene {
       mailbox.action = () => {
         const m = loadMystery();
         this.time.delayedCall(50, () => this.updateEnvelope());
+        const bd = loadBirthday();
+        if (isBirthday() && !bd.letter) {
+          bd.letter = true; saveBirthday(bd);
+          const name = (this.registry.get('playerName') as string) || '';
+          const maker = loadDates().birthdays.map((b) => b.name).filter((n) => n && n !== name)[0] || 'je lief';
+          sound.sfx('heart');
+          this.say('Brievenbus', BDAY_LETTER(name, maker, ''), () => this.banner('Gefeliciteerd!', 'De verjaardagsspeurtocht is begonnen. Eerste stop: het café in Heartwood.', '#ffc8dc'));
+          return;
+        }
+        const reply = takeReply(dayKey());
+        if (reply) { sound.sfx('page'); this.say('Brievenbus', [`Een kaartje terug van ${reply.from}!`, ...reply.lines]); return; }
         if (!m.letter) { m.letter = true; saveMystery(m); this.say('Brievenbus', LETTER); }
         else if (m.seal1 && !m.letter2) { m.letter2 = true; saveMystery(m); this.say('Brievenbus', LETTER2); }
         else if (m.seal3 && !m.letter4) { m.letter4 = true; saveMystery(m); this.say('Brievenbus', LETTER4); }
@@ -233,6 +248,18 @@ export class GardenScene extends WorldScene {
     void cam;
   }
 
+  /** 19 December: balloons at the door and the mailbox, and a banner over the door. */
+  private birthdayGarden() {
+    const door = G.doorway;
+    for (const [x, y] of [[door.x - 70, door.y + 40], [door.x + 70, door.y + 40]] as Array<[number, number]>) {
+      const b = this.add.image(x, y, 'home-balloons').setOrigin(0.5, 1).setDepth(y);
+      this.tweens.add({ targets: b, angle: { from: -3, to: 3 }, duration: 1400, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    }
+    const t = this.add.text(door.x, door.y - 70, 'GEFELICITEERD!', { fontFamily: '"Pixelify Sans", monospace', fontSize: '14px', color: '#ffffff', backgroundColor: '#e84a6a', padding: { x: 6, y: 2 } })
+      .setOrigin(0.5).setDepth(door.y + 100).setResolution(2);
+    this.tweens.add({ targets: t, scale: 1.06, duration: 600, yoyo: true, repeat: -1 });
+  }
+
   /** A little envelope bobs above the mailbox when there is post. */
   private envelopeIcon?: Phaser.GameObjects.Container;
   private envelope(x: number, y: number) {
@@ -249,7 +276,8 @@ export class GardenScene extends WorldScene {
   private updateEnvelope() {
     const m = loadMystery();
     const story = !m.letter || (m.seal1 && !m.letter2) || (m.seal3 && !m.letter4) || (storyDone() && !loadParty().done);
-    this.envelopeIcon?.setVisible(this.scene.key === 'garden' && (!!story || letterWaiting()));
+    const bday = isBirthday() && !loadBirthday().letter;
+    this.envelopeIcon?.setVisible(this.scene.key === 'garden' && (!!story || letterWaiting() || bday || replyWaiting(dayKey())));
   }
 
   /** Today's letter from your love. */

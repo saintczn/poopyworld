@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { introSeen } from './IntroScene';
 import { sheets, sprites, animalSheets } from '../assets';
 import { createCritterAnims } from '../world/critters';
 import { buildHandmade } from '../art/handmade';
@@ -55,7 +56,8 @@ export class BootScene extends Phaser.Scene {
     const install = this.registry.get('installLook') as (l: Look) => Promise<string>;
     install(this.registry.get('firstLook')).then((key) => {
       this.registry.set('lookKey', key);
-      this.scene.start('title');
+      const forceIntro = new URLSearchParams(location.search).has('intro');
+      this.scene.start(forceIntro || (!introSeen() && !navigator.webdriver) ? 'intro' : 'title');
     });
   }
 }

@@ -7,6 +7,9 @@ import { HomeScene } from './HomeScene';
 import { Ambient, type LightSpot } from '../world/ambient';
 import { DEFAULT_HOUSE } from '../content/furniture';
 import type { HomeSpec } from '../world/homeRoom';
+import { isBirthday, loadBirthday } from '../content/birthday';
+import { birthdayParty } from '../world/birthdayParty';
+import type { Look } from '../characters/look';
 
 /**
  * Inside the house: one open living room with a kitchen corner.
@@ -68,6 +71,13 @@ export class HouseScene extends HomeScene {
       { id: 'fridge', at: { x: 460, y: 172 }, who: 'Koelkast', lines: ['Je opent de koelkast.', 'Bitterballen. Nog meer bitterballen. En helemaal achterin... een bakje aardbeien. Snel weer dicht.'] },
       { id: 'window', at: { x: 64, y: 156 }, who: 'Raam', lines: ['Buiten zie je de tuin, de vijver en de geitenwei.'] },
     );
+    const bd = loadBirthday();
+    if (isBirthday() && bd.step >= 4 && !bd.done) {
+      this.time.delayedCall(0, () => birthdayParty({
+        scene: this, player: this.player, say: (w, l, t) => this.say(w, l, t), banner: (a, b, c) => this.banner(a, b, c),
+        addNPC: (look: Look, x, y, f) => this.addNPC(look, x, y, f),
+      }, { x: 256, y: 280 }));
+    }
     return { x: DOOR.x, y: 370, facing: 'up' };
   }
 

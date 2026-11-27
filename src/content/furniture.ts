@@ -13,7 +13,7 @@ export type FurnitureDef = {
   solid?: [number, number]; floor?: boolean; wall?: boolean;
   mood?: number; tint?: boolean; use?: Use; turnsInto?: string; light?: number; hidden?: boolean;
   /** only for sale after something in the game: the inscription in Hollowmere, or its finale */
-  unlock?: 'hiero' | 'finale';
+  unlock?: 'hiero' | 'finale' | 'bday';
 };
 
 export const CATS: Array<{ id: Cat | 'alles'; name: string; icon: string }> = [
@@ -117,6 +117,9 @@ export const FURNITURE: FurnitureDef[] = [
   { key: 'eg-torch', name: 'Fakkel', cat: 'muur', price: 120, tex: 'eg-torch', wall: true, mood: 2, light: 0xffa040, unlock: 'finale' },
   { key: 'eg-hiero', name: 'Cartouche SAMEN', cat: 'muur', price: 250, tex: 'eg-hiero', wall: true, mood: 4, unlock: 'hiero' },
   { key: 'eg-emblem', name: 'Embleem van de club', cat: 'muur', price: 100, tex: 'eg-emblem', wall: true, mood: 2, unlock: 'hiero' },
+  { key: 'balloons', name: 'Ballonnen', cat: 'deco', price: 0, tex: 'home-balloons', solid: [10, 6], mood: 3, unlock: 'bday' },
+  { key: 'gifts', name: 'Cadeaustapel', cat: 'deco', price: 0, tex: 'home-gifts', solid: [44, 10], mood: 3, unlock: 'bday' },
+  { key: 'bday-cake', name: 'Verjaardagstaart', cat: 'deco', price: 0, tex: 'hm-cake', solid: [30, 8], mood: 3, unlock: 'bday' },
   { key: 'crates', name: 'Kratten', cat: 'deco', price: 50, sprite: 'crates', solid: [60, 12], mood: 0 },
   // aan de muur
   { key: 'art-mountain', name: 'Schilderij bergen', cat: 'muur', price: 160, tex: H('art-mountain'), wall: true, mood: 2 },

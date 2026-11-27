@@ -5,6 +5,7 @@ import { season, daysTogether } from '../world/season';
 import { Atmosphere } from '../world/atmosphere';
 import { currentHour } from '../world/ambient';
 import { progress } from '../content/progress';
+import { isBirthday, nightsToBirthday } from '../content/birthday';
 
 const FONT = '"Pixelify Sans", "Courier New", monospace';
 const GROUND = 300;
@@ -42,12 +43,14 @@ export class TitleScene extends Phaser.Scene {
   private letters: Phaser.GameObjects.Text[] = [];
   private press!: Phaser.GameObjects.Text;
   private info!: Phaser.GameObjects.Text;
+  private infoBase: string | null = null;
 
   constructor() {
     super('title');
   }
 
   create() {
+    this.infoBase = null;
     this.layers = []; this.menu = []; this.letters = []; this.awake = false; this.leaving = false; this.sel = 0;
     const hour = Math.floor(currentHour());
     const sky = skyNow(hour);
@@ -129,11 +132,11 @@ export class TitleScene extends Phaser.Scene {
     };
     layout();
     document.fonts?.load(`${size}px "Pixelify Sans"`).then(layout).catch(() => {});
-    const sub = this.add.text(W / 2, 112, 'een wereld voor jullie twee', { fontFamily: FONT, fontSize: '14px', color: '#fff4dc', stroke: '#2a1a14', strokeThickness: 4 })
-      .setOrigin(0.5).setResolution(2).setAlpha(0);
-    this.tweens.add({ targets: sub, alpha: 1, delay: 1300, duration: 900 });
     const days = daysTogether();
-    this.info = this.add.text(W / 2, 122, days ? `dag ${days} samen ♥` : '', { fontFamily: FONT, fontSize: '11px', color: '#ffc8d8', stroke: '#2a1a14', strokeThickness: 3 })
+    const nights = nightsToBirthday();
+    const pname = ((this.registry.get('titleInfo') ?? {}) as { name?: string }).name ?? '';
+    const special = isBirthday() ? `Gefeliciteerd${pname ? `, ${pname}` : ''}! ♥` : nights !== null && nights <= 14 ? `nog ${nights} ${nights === 1 ? 'nachtje' : 'nachtjes'} slapen tot je verjaardag` : '';
+    this.info = this.add.text(W / 2, 108, [special, days ? `dag ${days} samen ♥` : ''].filter(Boolean).join('\n'), { fontFamily: FONT, fontSize: '11px', color: '#ffc8d8', stroke: '#2a1a14', strokeThickness: 3 })
       .setOrigin(0.5, 0).setResolution(2).setAlpha(0).setAlign('center');
     this.tweens.add({ targets: this.info, alpha: 1, delay: 1700, duration: 900 });
 
@@ -158,7 +161,11 @@ export class TitleScene extends Phaser.Scene {
     const onLook = () => this.refreshLook();
     this.registry.events.on('changedata-lookKey', onLook);
     this.events.once('shutdown', () => this.registry.events.off('changedata-lookKey', onLook));
-    sound.music('title');
+    sound.music(isBirthday() ? 'birthday' : 'title');
+    if (isBirthday()) this.time.addEvent({ delay: 700, loop: true, callback: () => {
+      const b = this.add.image(Phaser.Math.Between(20, W - 20), H + 60, 'home-balloons').setScale(0.7).setDepth(8);
+      this.tweens.add({ targets: b, y: -80, x: b.x + Phaser.Math.Between(-60, 60), angle: Phaser.Math.Between(-15, 15), duration: Phaser.Math.Between(7000, 11000), onComplete: () => b.destroy() });
+    } });
   }
 
   private refreshLook() {
@@ -171,7 +178,7 @@ export class TitleScene extends Phaser.Scene {
     if (this.awake || this.blocked()) return;
     this.awake = true;
     sound.unlock();
-    sound.music('title');
+    sound.music(isBirthday() ? 'birthday' : 'title');
     sound.sfx('confirm');
     this.tweens.killTweensOf(this.press);
     this.tweens.add({ targets: this.press, alpha: 0, duration: 200 });
@@ -192,13 +199,19 @@ export class TitleScene extends Phaser.Scene {
         { label: info.canContinue ? 'Verder spelen' : 'Spelen', event: 'title-play' },
         { label: 'Ons Boek', event: 'title-book' },
         { label: 'Poppetje aanpassen', event: 'title-restyle' },
+        { label: 'Intro bekijken', event: 'title-intro' },
         { label: `Geluid: ${sound.muted ? 'uit' : 'aan'}`, event: 'title-sound' },
       ]
       : [{ label: 'Begin', event: 'title-play' }, { label: `Geluid: ${sound.muted ? 'uit' : 'aan'}`, event: 'title-sound' }];
     this.sel = Math.min(this.sel, this.items.length - 1);
-    const y0 = 172;
+    if (info.hasProfile) {
+      const p0 = progress();
+      if (this.infoBase === null) this.infoBase = this.info.text;
+      this.info.setText([this.infoBase, `${info.name ?? ''} · ${p0.percent}% van de wereld ontdekt`].filter(Boolean).join('\n'));
+    }
+    const y0 = Math.max(150, this.info.y + this.info.height + 16);
     this.items.forEach((it, i) => {
-      const t = this.add.text(W / 2, y0 + i * 24, it.label, { fontFamily: FONT, fontSize: '16px', color: '#fff4dc', stroke: '#2a1a14', strokeThickness: 5 })
+      const t = this.add.text(W / 2, y0 + i * 22, it.label, { fontFamily: FONT, fontSize: '16px', color: '#fff4dc', stroke: '#2a1a14', strokeThickness: 5 })
         .setOrigin(0.5).setResolution(2).setAlpha(0).setInteractive({ useHandCursor: true });
       t.on('pointerover', () => { if (this.sel !== i) { this.sel = i; this.highlight(); sound.sfx('blip'); } });
       t.on('pointerdown', () => { this.sel = i; this.choose(); });
@@ -209,7 +222,8 @@ export class TitleScene extends Phaser.Scene {
     this.tweens.add({ targets: this.heart, scale: 1.25, duration: 400, yoyo: true, repeat: -1 });
     if (info.hasProfile) {
       const p = progress();
-      this.info.setText([this.info.text.split('\n')[0] || '', `${info.name ?? ''} · ${p.percent}% van de wereld ontdekt`].filter(Boolean).join('\n'));
+      if (this.infoBase === null) this.infoBase = this.info.text;
+      this.info.setText([this.infoBase, `${info.name ?? ''} · ${p.percent}% van de wereld ontdekt`].filter(Boolean).join('\n'));
     }
     this.highlight();
   }
@@ -233,6 +247,7 @@ export class TitleScene extends Phaser.Scene {
     if (!it) return;
     sound.sfx('confirm');
     if (it.event === 'title-sound') { sound.toggle(); this.buildMenu(); return; }
+    if (it.event === 'title-intro') { this.leaving = true; this.cameras.main.fadeOut(500, 0, 0, 0); this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('intro')); return; }
     const m = this.menu[this.sel];
     this.tweens.add({ targets: m, scale: 1.3, duration: 120, yoyo: true });
     this.game.events.emit(it.event);

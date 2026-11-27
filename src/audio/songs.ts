@@ -105,6 +105,13 @@ export const SONGS: Record<string, Song> = {
     melody: 'F#5 - A5 - D6 - - - | E5 - A5 - C#6 - - - | D6 - B5 - F#5 - B5 - | G5 - - - - - . . | F#5 - A5 - D6 - F#6 - | E6 - C#6 - A5 - . . | B5 - D6 - C#6 - E6 - | D6 - - - - - . .',
     drums: ['k.h.k.h.'],
   },
+  // 19 December. (The melody of "Happy Birthday" is in the public domain.)
+  birthday: {
+    bpm: 110, lead: 'bell', leadVol: 0.17, bass: 'alberti', pad: true, counterVoice: 'pluck',
+    chords: 'C | G | G | C | C | F | C G | C',
+    melody: 'G4 G4 A4 - G4 - C5 - | B4 - - - - - G4 G4 | A4 - G4 - D5 - C5 - | - - - - - - G4 G4 | G5 - E5 - C5 - B4 - | A4 - - - - - F5 F5 | E5 - C5 - D5 - C5 - | - - - - - - . .',
+    drums: ['k.c.s.c.'],
+  },
   // The grand party at the end.
   finale: {
     bpm: 112, lead: 'square', leadVol: 0.16, bass: 'walk', pad: true, arp: 'bell',

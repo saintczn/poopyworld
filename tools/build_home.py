@@ -370,3 +370,83 @@ for key, sheet, rect in [
     x, y, w, h = rect
     im.crop((x, y, x + w, y + h)).save(f'{OUT}/home-floor-{key}.png')
 print('floors done')
+
+
+# ---------- birthday pieces ----------
+def balloons():
+    W, H = 46, 78
+    im = Image.new('RGBA', (W, H))
+    d = ImageDraw.Draw(im)
+    spots = [(12, 14, (232, 70, 90, 255)), (30, 10, (90, 160, 230, 255)), (22, 24, (250, 200, 60, 255)), (36, 28, (120, 200, 110, 255)), (9, 32, (220, 120, 220, 255))]
+    for x, y, _ in spots:
+        d.line([x, y + 8, 23, H - 10], fill=(90, 80, 80, 255))
+    for x, y, c in spots:
+        d.ellipse([x - 7, y - 9, x + 7, y + 8], fill=OUTLINE)
+        d.ellipse([x - 6, y - 8, x + 6, y + 7], fill=c)
+        d.ellipse([x - 4, y - 6, x - 1, y - 2], fill=(255, 255, 255, 200))
+        d.polygon([(x - 2, y + 8), (x + 2, y + 8), (x, y + 10)], fill=c)
+    d.rectangle([19, H - 10, 27, H - 1], fill=OUTLINE)  # a little weight
+    d.rectangle([20, H - 9, 26, H - 2], fill=(200, 160, 60, 255))
+    save('balloons', im)
+
+
+def gifts():
+    W, H = 48, 38
+    im = Image.new('RGBA', (W, H))
+    d = ImageDraw.Draw(im)
+    for (x, y, w, h, c, r) in [(2, 14, 22, 23, (232, 70, 90, 255), (255, 220, 90, 255)), (24, 18, 22, 19, (90, 160, 230, 255), (255, 255, 255, 255)), (12, 2, 18, 14, (120, 200, 110, 255), (232, 70, 90, 255))]:
+        d.rectangle([x, y, x + w, y + h], fill=OUTLINE)
+        d.rectangle([x + 1, y + 1, x + w - 1, y + h - 1], fill=c)
+        d.rectangle([x + 1, y + 1, x + w - 1, y + 3], fill=shade(c, 1.2))
+        d.rectangle([x + w // 2 - 1, y + 1, x + w // 2 + 1, y + h - 1], fill=r)
+        d.rectangle([x + 1, y + h // 2 - 1, x + w - 1, y + h // 2 + 1], fill=r)
+        d.ellipse([x + w // 2 - 5, y - 4, x + w // 2 - 1, y + 1], outline=r, width=2)
+        d.ellipse([x + w // 2 + 1, y - 4, x + w // 2 + 5, y + 1], outline=r, width=2)
+    save('gifts', im)
+
+
+def crown():
+    W, H = 18, 12
+    im = Image.new('RGBA', (W, H))
+    d = ImageDraw.Draw(im)
+    d.polygon([(1, 11), (1, 3), (5, 7), (9, 1), (13, 7), (17, 3), (17, 11)], fill=OUTLINE)
+    d.polygon([(2, 10), (2, 5), (5, 8), (9, 3), (13, 8), (16, 5), (16, 10)], fill=(250, 200, 50, 255))
+    d.rectangle([2, 8, 16, 10], fill=(220, 160, 30, 255))
+    for x, c in [(5, (232, 70, 90, 255)), (9, (90, 160, 230, 255)), (13, (120, 200, 110, 255))]:
+        d.point((x, 9), fill=c)
+    save('crown', im)
+
+
+balloons(); gifts(); crown()
+print('birthday pieces done')
+
+
+def shop_counter():
+    """A long wooden shop counter, seen from the front, with a cash register and a little bell."""
+    W, H = 170, 46
+    im = Image.new('RGBA', (W, H))
+    d = ImageDraw.Draw(im)
+    wood, dark, light = (150, 96, 56, 255), (104, 64, 36, 255), (196, 140, 88, 255)
+    d.rectangle([0, 14, W - 1, H - 1], fill=OUTLINE)
+    d.rectangle([1, 15, W - 2, 21], fill=light)          # the top
+    d.rectangle([1, 22, W - 2, H - 2], fill=wood)        # the front
+    d.rectangle([1, 22, W - 2, 23], fill=dark)
+    for x in range(6, W - 10, 32):                       # panels
+        d.rectangle([x, 27, x + 26, H - 6], outline=dark)
+        d.line([x + 1, 28, x + 25, 28], fill=light)
+    # cash register
+    d.rectangle([116, 0, 146, 16], fill=OUTLINE)
+    d.rectangle([117, 1, 145, 15], fill=(200, 196, 186, 255))
+    d.rectangle([120, 3, 134, 7], fill=(60, 140, 90, 255))
+    for i in range(3):
+        for j in range(2):
+            d.rectangle([121 + i * 5, 9 + j * 3, 123 + i * 5, 10 + j * 3], fill=(90, 86, 80, 255))
+    d.rectangle([138, 4, 143, 13], fill=(170, 160, 150, 255))
+    # a little bell
+    d.ellipse([28, 6, 38, 16], fill=OUTLINE); d.ellipse([29, 7, 37, 15], fill=(232, 184, 48, 255))
+    d.rectangle([32, 4, 34, 6], fill=OUTLINE)
+    d.point((31, 9), fill=(255, 238, 150, 255))
+    save('shopcounter', im)
+
+
+shop_counter()
