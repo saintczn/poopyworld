@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { duelScore } from '../net/coopUi';
 import { TILE as T } from '../config';
 import { earn } from '../content/coins';
 
@@ -241,6 +242,7 @@ export class SurfScene extends Phaser.Scene {
     try { localStorage.setItem(KEY, JSON.stringify({ best: Math.max(best, score) })); } catch { /* fine */ }
     const money = Math.min(300, 20 + Math.floor(score / 2));
     earn(money, 'surfen');
+    duelScore(this, 'surf', score, this.cameras.main.width / 2, 6);
     const verdict = this.hearts <= 0 ? 'Wipe-out!' : score > 300 ? 'Echte Bali-surfer!' : 'Lekker gesurft!';
     this.showCard(verdict, `Score: ${score}   (${this.shells} schelpjes, ${this.turtles} schildpad-high-fives)   +${money} muntjes\n${record ? 'Nieuw record!' : `Record: ${best}`}\n\nE of klik: terug naar het strand`);
   }

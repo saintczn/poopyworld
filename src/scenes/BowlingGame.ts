@@ -3,6 +3,8 @@ import { VIEW_WIDTH as W, VIEW_HEIGHT as H } from '../config';
 import { sound } from '../audio/sound';
 import { earn } from '../content/coins';
 import { confetti } from '../world/festive';
+import { coop } from '../net/coop';
+import { toast } from '../net/coopUi';
 
 const FONT = '"Pixelify Sans", "Courier New", monospace';
 const LANE = { x: 320, w: 84, top: 26, foul: 318 };
@@ -13,6 +15,9 @@ const KEY = 'poopyworld.bowling.v1';
 export type BowlingSave = { best: number; games: number; strikes: number; perfect?: boolean };
 export function loadBowling(): BowlingSave { try { return { best: 0, games: 0, strikes: 0, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') }; } catch { return { best: 0, games: 0, strikes: 0 }; } }
 function saveBowling(s: BowlingSave) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* fine */ } }
+
+type Duel = { id: string; me: 0 | 1; names: [string, string] };
+type Bowler = { name: string; frames: number[][]; strikes: number };
 
 type Pin = { x: number; y: number; x0: number; y0: number; vx: number; vy: number; down: boolean; gone: boolean; img: Phaser.GameObjects.Image };
 
@@ -31,7 +36,17 @@ export class BowlingGame extends Phaser.Scene {
   private pins: Pin[] = [];
   private ball!: Phaser.GameObjects.Image;
   private bx = LANE.x; private by = 0; private vx = 0; private vy = 0;
-  private phase: 'aim' | 'angle' | 'power' | 'roll' | 'wait' | 'done' = 'aim';
+  private phase: 'aim' | 'angle' | 'power' | 'roll' | 'wait' | 'watch' | 'done' = 'aim';
+  /** Two players taking turns on one lane (with the partner on the other device), or just you. */
+  private duel: Duel | null = null;
+  private players: Bowler[] = [];
+  private turn = 0;
+  private sentAt = 0;
+  private leaving = false;
+  private seen = { ph: '', a: 0, p: 0 };
+  private get cur() { return this.players[this.turn]; }
+  private get frames() { return this.cur.frames; }
+  private mine() { return !this.duel || this.turn === this.duel.me; }
   private t = 0;
   private angle = 0; private power = 0;
   private arrow!: Phaser.GameObjects.Graphics;
@@ -39,18 +54,21 @@ export class BowlingGame extends Phaser.Scene {
   private hint!: Phaser.GameObjects.Text;
   private sheet!: Phaser.GameObjects.Text;
   private big!: Phaser.GameObjects.Text;
-  private frames: number[][] = [];
   private inGutter = false;
   private standingBefore = 10;
-  private strikes = 0;
   private settle = 0;
 
   constructor() {
     super('bowling-game');
   }
 
-  create() {
-    this.pins = []; this.frames = [[]]; this.phase = 'aim'; this.strikes = 0;
+  create(data: { duel?: Duel } = {}) {
+    this.duel = data?.duel && coop.connected ? data.duel : null;
+    this.registry.set('duel', null);
+    const myName = String(this.registry.get('playerName') || 'Jij');
+    this.players = this.duel ? this.duel.names.map((name) => ({ name, frames: [[]], strikes: 0 })) : [{ name: myName, frames: [[]], strikes: 0 }];
+    this.turn = 0; this.leaving = false;
+    this.pins = []; this.phase = this.mine() ? 'aim' : 'watch';
     this.cameras.main.setBackgroundColor('#140a1e').fadeIn(300);
     makeBowlTextures(this);
     const hud = document.getElementById('hud');
@@ -72,6 +90,60 @@ export class BowlingGame extends Phaser.Scene {
     kb.on('keydown-ESC', () => this.leave());
     this.setHint();
     sound.music('puck');
+    if (this.duel) {
+      const offs = [
+        coop.on('bw', (m) => this.remote(m)),
+        coop.on('bw-score', (m) => { if (this.mine() || this.phase === 'done') return; this.applyPins(m.pins as number[][]); this.phase = 'wait'; this.scoreThrow({ knocked: Number(m.knocked), standing: Number(m.standing), gutter: !!m.gutter }); }),
+        coop.on('bw-leave', () => { if (this.phase !== 'done') toast(`${this.duel?.names[1 - this.duel.me]} is gestopt met bowlen.`); this.leave(true); }),
+        coop.on('lost', () => this.leave(true)),
+      ];
+      this.events.once('shutdown', () => offs.forEach((f) => f()));
+    }
+  }
+
+  // ---------- playing together ----------
+
+  /** The thrower's device streams what happens; the other one just shows it. */
+  private stream() {
+    if (!this.duel || !this.mine()) return;
+    const now = this.time.now;
+    if (now - this.sentAt < 50) return;
+    this.sentAt = now;
+    const r = (n: number) => Math.round(n * 10) / 10;
+    coop.send({ t: 'bw', ph: this.phase, bx: r(this.bx), by: r(this.by), a: r(this.angle * 100) / 100, p: r(this.power * 100) / 100, bv: this.ball.visible,
+      pins: this.phase === 'roll' ? this.pinState() : undefined });
+  }
+
+  private pinState() { return this.pins.map((p) => [Math.round(p.x * 10) / 10, Math.round(p.y * 10) / 10, p.down ? 1 : 0, p.gone ? 1 : 0, p.img.visible ? 1 : 0]); }
+
+  private applyPins(list?: number[][]) {
+    if (!Array.isArray(list)) return;
+    list.forEach((v, i) => {
+      const p = this.pins[i]; if (!p || !Array.isArray(v)) return;
+      p.x = v[0]; p.y = v[1];
+      if (v[2] && !p.down) { p.down = true; sound.sfx('wood'); }
+      p.gone = !!v[3];
+      p.img.setPosition(p.x, p.y).setVisible(!!v[4] && !p.gone);
+      if (p.down && p.img.texture.key !== 'bowl-pin-down') p.img.setTexture('bowl-pin-down').setAngle(Phaser.Math.Between(-80, 80));
+    });
+  }
+
+  private remote(m: Record<string, unknown>) {
+    if (this.mine() || this.phase !== 'watch') return;
+    const ph = String(m.ph);
+    this.bx = Number(m.bx); this.angle = Number(m.a); this.power = Number(m.p);
+    if (ph !== this.seen.ph && ph === 'roll') sound.sfx('whoosh');
+    if (ph !== this.seen.ph && (ph === 'angle' || ph === 'power')) sound.sfx('blip');
+    this.seen.ph = ph;
+    this.arrow.clear(); this.bar.clear();
+    if (ph === 'aim') this.ball.setPosition(this.bx, LANE.foul + 18);
+    else if (ph === 'angle') { this.ball.setPosition(this.bx, LANE.foul + 18); this.drawArrow(); }
+    else if (ph === 'power') { this.ball.setPosition(this.bx, LANE.foul + 18); this.drawArrow(); this.drawBar(); }
+    else if (ph === 'roll') {
+      this.by = Number(m.by);
+      this.ball.setVisible(!!m.bv).setPosition(this.bx, this.by).setScale(Math.max(0.6, 1 - (LANE.foul - this.by) / 900));
+      this.applyPins(m.pins as number[][]);
+    }
   }
 
   // ---------- drawing ----------
@@ -128,11 +200,17 @@ export class BowlingGame extends Phaser.Scene {
   // ---------- throwing ----------
 
   private setHint() {
-    const h = { aim: 'Druk op E om je plek te kiezen', angle: 'Druk op E voor de richting', power: 'Druk op E voor de kracht', roll: '', wait: '', done: 'E: nog een potje · Esc: stoppen' }[this.phase];
+    const who = this.duel ? `${this.cur.name}: ` : '';
+    const h = {
+      aim: `${who}druk op E om je plek te kiezen`, angle: `${who}druk op E voor de richting`, power: `${who}druk op E voor de kracht`, roll: '', wait: '',
+      watch: `${this.cur.name} is aan de beurt…`, done: this.duel ? 'E of Esc: terug naar de kelder' : 'E: nog een potje · Esc: stoppen',
+    }[this.phase];
     this.hint.setText(h);
   }
 
   private press() {
+    if (this.phase === 'done' && this.duel) { this.leave(); return; }
+    if (!this.mine()) return;
     if (this.phase === 'aim') { this.phase = 'angle'; this.t = 0; sound.sfx('blip'); }
     else if (this.phase === 'angle') { this.phase = 'power'; this.t = 0; sound.sfx('blip'); }
     else if (this.phase === 'power') { this.throwBall(); }
@@ -157,21 +235,30 @@ export class BowlingGame extends Phaser.Scene {
       this.bx = LANE.x + Math.sin(this.t * 2.2) * (LANE.w / 2 - BR - 2);
       this.ball.setPosition(this.bx, LANE.foul + 18);
     } else if (this.phase === 'angle') {
-      this.angle = Math.sin(this.t * 2.6) * 0.17;
-      const g = this.arrow; g.clear();
-      g.lineStyle(2, 0xffe27a); const len = 50;
-      g.lineBetween(this.bx, LANE.foul + 10, this.bx + Math.sin(this.angle) * len, LANE.foul + 10 - Math.cos(this.angle) * len);
-      g.fillStyle(0xffe27a); g.fillCircle(this.bx + Math.sin(this.angle) * len, LANE.foul + 10 - Math.cos(this.angle) * len, 3);
+      this.angle = Math.sin(this.t * 2.6) * 0.12;
+      this.drawArrow();
     } else if (this.phase === 'power') {
       this.power = (Math.sin(this.t * 3.4 - Math.PI / 2) + 1) / 2;
-      const g = this.bar; g.clear();
-      g.fillStyle(0x140a1e); g.fillRect(LANE.x + 80, 200, 14, 104);
-      g.fillStyle(this.power > 0.8 ? 0xff4ad8 : this.power > 0.45 ? 0xffe27a : 0x4ad8ff); g.fillRect(LANE.x + 82, 302 - 100 * this.power, 10, 100 * this.power);
-      g.lineStyle(2, 0xfff4dc); g.strokeRect(LANE.x + 80, 200, 14, 104);
+      this.drawBar();
     } else if (this.phase === 'roll') {
       this.by = this.by || LANE.foul + 18;
       this.step(dt);
     }
+    if (['aim', 'angle', 'power', 'roll'].includes(this.phase)) this.stream();
+  }
+
+  private drawArrow() {
+    const g = this.arrow; g.clear();
+    g.lineStyle(2, 0xffe27a); const len = 50;
+    g.lineBetween(this.bx, LANE.foul + 10, this.bx + Math.sin(this.angle) * len, LANE.foul + 10 - Math.cos(this.angle) * len);
+    g.fillStyle(0xffe27a); g.fillCircle(this.bx + Math.sin(this.angle) * len, LANE.foul + 10 - Math.cos(this.angle) * len, 3);
+  }
+
+  private drawBar() {
+    const g = this.bar; g.clear();
+    g.fillStyle(0x140a1e); g.fillRect(LANE.x + 80, 200, 14, 104);
+    g.fillStyle(this.power > 0.8 ? 0xff4ad8 : this.power > 0.45 ? 0xffe27a : 0x4ad8ff); g.fillRect(LANE.x + 82, 302 - 100 * this.power, 10, 100 * this.power);
+    g.lineStyle(2, 0xfff4dc); g.strokeRect(LANE.x + 80, 200, 14, 104);
   }
 
   private step(dt: number) {
@@ -231,22 +318,25 @@ export class BowlingGame extends Phaser.Scene {
     if (this.by < LANE.top - 12) { this.ball.setVisible(false); this.vy = 0; }
     if (!moving) {
       this.settle += dt;
-      if (this.settle > 0.7) { this.settle = 0; this.phase = 'wait'; this.time.delayedCall(300, () => this.scoreThrow()); }
+      if (this.settle > 0.7) { this.settle = 0; this.phase = 'wait'; this.stream(); this.time.delayedCall(300, () => this.scoreThrow()); }
     } else this.settle = 0;
   }
 
   // ---------- scoring ----------
 
-  private scoreThrow() {
-    const standing = this.pins.filter((p) => !p.gone && !p.down).length;
-    const knocked = this.standingBefore - standing;
+  private scoreThrow(given?: { knocked: number; standing: number; gutter: boolean }) {
+    const standing = given ? given.standing : this.pins.filter((p) => !p.gone && !p.down).length;
+    const knocked = given ? given.knocked : this.standingBefore - standing;
+    if (given) this.inGutter = given.gutter;
+    else if (this.duel) coop.send({ t: 'bw-score', knocked, standing, gutter: this.inGutter, pins: this.pinState() });
+    this.arrow.clear(); this.bar.clear();
     const fi = this.frames.length - 1;
     const f = this.frames[fi];
     f.push(knocked);
     const first = f.length === 1;
     const strike = first && knocked === 10 || (fi === 9 && knocked === 10 && this.standingBefore === 10);
     const spare = !strike && !first && this.standingBefore < 10 && standing === 0;
-    if (strike) { this.strikes++; this.shout('STRIKE!', '#ffe27a'); this.cheer('strike'); confetti(this, W / 2, 0, 60); sound.sfx('fanfare'); }
+    if (strike) { this.cur.strikes++; this.shout('STRIKE!', '#ffe27a'); this.cheer('strike'); confetti(this, W / 2, 0, 60); sound.sfx('fanfare'); }
     else if (spare) { this.shout('SPARE!', '#9ef0ff'); this.cheer('spare'); sound.sfx('confirm'); }
     else if (this.inGutter && knocked === 0) { this.shout('GOOT!', '#ff8080'); this.cheer('gutter'); sound.sfx('error'); }
     else if (knocked > 0) { this.shout(`${knocked}`, '#fff4dc'); if (knocked <= 3) this.cheer('few'); }
@@ -263,22 +353,34 @@ export class BowlingGame extends Phaser.Scene {
     this.time.delayedCall(1300, () => {
       this.ball.setVisible(true).setScale(1);
       this.by = 0;
-      if (next === 'end') { this.finish(); return; }
-      const fresh = next === 'frame' || (fi === 9 && (standing === 0));
-      if (next === 'frame') this.frames.push([]);
-      this.setPins(fresh);
-      this.phase = 'aim'; this.t = 0;
+      if (this.phase === 'done') return;
+      if (next === 'same') this.setPins(fi === 9 && standing === 0);
+      else if (!this.duel) {
+        if (next === 'end') { this.finish(); return; }
+        this.frames.push([]);
+        this.setPins(true);
+      } else {
+        // that player's frame is over: the other one's turn
+        if (next === 'frame') this.frames.push([]);
+        if (this.turn === 1 && next === 'end') { this.finish(); return; }
+        this.turn = 1 - this.turn;
+        this.setPins(true);
+        this.ball.setPosition(LANE.x, LANE.foul + 18);
+        if (this.mine()) { sound.sfx('confirm'); this.shout('Jouw beurt!', '#9ef0ff'); }
+      }
+      this.phase = this.mine() ? 'aim' : 'watch'; this.t = 0; this.seen.ph = '';
+      this.drawSheet();
       this.setHint();
     });
   }
 
   /** Standard ten-pin scoring: cumulative scores for each frame (null while not known yet). */
-  private totals(): Array<number | null> {
-    const rolls = this.frames.flat();
+  private totals(frames = this.frames): Array<number | null> {
+    const rolls = frames.flat();
     const out: Array<number | null> = [];
     let i = 0, sum = 0;
     for (let f = 0; f < 10; f++) {
-      const fr = this.frames[f];
+      const fr = frames[f];
       if (!fr || !fr.length) { out.push(null); continue; }
       if (f === 9) { if ((fr[0] === 10 || fr[0] + (fr[1] ?? 0) === 10) ? fr.length === 3 : fr.length === 2) { sum += fr.reduce((a, b) => a + b, 0); out.push(sum); } else out.push(null); continue; }
       if (fr[0] === 10) {
@@ -295,18 +397,21 @@ export class BowlingGame extends Phaser.Scene {
   }
 
   private drawSheet() {
-    const tot = this.totals();
     const mark = (fr: number[], f: number) => fr.map((r, k) => {
       if (r === 10 && (k === 0 || f === 9 && (fr[k - 1] === 10 || (k === 2 && fr[0] + fr[1] === 10)))) return 'X';
       if (k > 0 && (f < 9 || fr[k - 1] !== 10) && fr[k - 1] + r === 10 && !(f === 9 && k === 2 && fr[0] + fr[1] === 10)) return '/';
       return r === 0 ? '-' : String(r);
     }).join(' ');
     const lines: string[] = [];
-    for (let f = 0; f < 10; f++) {
-      const fr = this.frames[f] ?? [];
-      const cur = f === this.frames.length - 1 && this.phase !== 'done' ? '>' : ' ';
-      lines.push(`${cur}${String(f + 1).padStart(2)}  ${mark(fr, f).padEnd(6)} ${tot[f] === null ? '' : String(tot[f]).padStart(3)}`);
-    }
+    const tots = this.players.map((pl) => this.totals(pl.frames));
+    const cell = (pl: Bowler, k: number, f: number) => {
+      const fr = pl.frames[f] ?? [];
+      const t = tots[k][f];
+      const here = k === this.turn && f === pl.frames.length - 1 && this.phase !== 'done' ? '>' : ' ';
+      return `${here}${mark(fr, f).padEnd(6)}${t === null ? '   ' : String(t).padStart(3)}`;
+    };
+    if (this.duel) lines.push(`   ${this.players.map((pl, k) => `${k === this.turn && this.phase !== 'done' ? '>' : ' '}${pl.name.slice(0, 9).padEnd(9)}`).join(' ')}`);
+    for (let f = 0; f < 10; f++) lines.push(`${String(f + 1).padStart(2)} ${this.players.map((pl, k) => cell(pl, k, f)).join(' ')}`);
     this.sheet.setText(lines.join('\n'));
   }
 
@@ -326,24 +431,36 @@ export class BowlingGame extends Phaser.Scene {
 
   private finish() {
     this.phase = 'done';
-    const score = this.totals()[9] ?? 0;
+    this.arrow.clear(); this.bar.clear();
+    const mineIdx = this.duel ? this.duel.me : 0;
+    const me = this.players[mineIdx];
+    const score = this.totals(me.frames)[9] ?? 0;
     const s = loadBowling();
     const record = score > s.best;
-    s.best = Math.max(s.best, score); s.games += 1; s.strikes += this.strikes; if (score === 300) s.perfect = true;
+    s.best = Math.max(s.best, score); s.games += 1; s.strikes += me.strikes; if (score === 300) s.perfect = true;
     saveBowling(s);
-    const money = Math.min(400, score + this.strikes * 15);
+    const money = Math.min(400, score + me.strikes * 15);
     earn(money, 'bowlen');
     this.drawSheet();
+    let duelLine = '';
+    if (this.duel) {
+      const other = this.players[1 - mineIdx];
+      const theirs = this.totals(other.frames)[9] ?? 0;
+      duelLine = `${score > theirs ? 'JIJ WINT HET DUEL!' : score < theirs ? `${other.name} wint het duel!` : 'Gelijkspel!'}\n${me.name} ${score}  ·  ${other.name} ${theirs}\n\n`;
+    }
     const verdict = score === 300 ? 'EEN PERFECTE GAME!' : score >= 200 ? 'Bowlingkampioen!' : score >= 120 ? 'Lekker gegooid!' : score >= 60 ? 'Niet slecht!' : 'Oefening baart kunst!';
     if (record) confetti(this, W / 2, 0, 80);
-    this.add.text(W / 2, H / 2 + 20, `${verdict}\n\nScore: ${score}   Strikes: ${this.strikes}\n${record ? 'Nieuw record!' : `Record: ${s.best}`}\n+${money} muntjes`, {
+    this.add.text(W / 2, H / 2 + 20, `${duelLine}${verdict}\n\nScore: ${score}   Strikes: ${me.strikes}\n${record ? 'Nieuw record!' : `Record: ${s.best}`}\n+${money} muntjes`, {
       fontFamily: FONT, fontSize: '14px', color: '#fff4dc', backgroundColor: '#2a1a3aee', align: 'center', padding: { x: 18, y: 12 },
     }).setOrigin(0.5).setResolution(2).setDepth(60);
     sound.sfx('fanfare');
     this.setHint();
   }
 
-  private leave() {
+  private leave(fromPartner = false) {
+    if (this.leaving) return;
+    this.leaving = true;
+    if (this.duel && !fromPartner) coop.send({ t: 'bw-leave' });
     this.cameras.main.fadeOut(300);
     this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('bowling', { arrive: { x: 220, y: 352, facing: 'down' } }));
   }

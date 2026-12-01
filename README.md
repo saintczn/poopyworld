@@ -19,6 +19,14 @@ Het poppetje wordt nu nog alleen in deze browser bewaard; met accounts (mijlpaal
 
 Pixelart opnieuw klaarzetten: `python3 tools/build_assets.py /pad/naar/LPC` en `python3 tools/build_characters.py /pad/naar/LPC`
 
+## Samen spelen (twee apparaten)
+- Knop **Samen spelen** rechtsboven (of Esc → Samen spelen). Eén maakt een code (bijv. KROKI-42), de ander kiest "Code invoeren".
+- Directe verbinding tussen de twee apparaten (WebRTC via PeerJS). De gratis PeerJS-server is alleen nodig om elkaar te vinden; geen accounts.
+- Je ziet elkaar lopen in dezelfde plek, met naam, stickers (1-6) en berichtjes (T). Via het menu kun je naar de ander toe springen.
+- Gedeeld: de muntjes (één pot), de inrichting van de villa, de bowlingbaan en het bowlingrecord.
+- Uitdagen: bowlen om de beurt op één baan, of tegelijk Bitterbal Rush, de PUCK-partyspellen, surfen of penalty's (hoogste score wint).
+- Test lokaal: `node` met het pakket `peer` op poort 9000 en de game openen met `?peer=127.0.0.1:9000`.
+
 ## Muntjes verdienen
 - PUCK-partyspellen, Bitterbal Rush, penalty's en surfen betalen nu uit (hoe beter, hoe meer).
 - Vissen: 20 per vangst. Schildpadjes in Bali: 60.

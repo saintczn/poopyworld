@@ -25,6 +25,8 @@ import { SlipperyPanic } from './scenes/party/SlipperyPanic';
 import { StrawberryEscape } from './scenes/party/StrawberryEscape';
 import { FlightScene } from './scenes/FlightScene';
 import { MapScene } from './scenes/MapScene';
+import { setupCoop } from './net/coopUi';
+import { coop } from './net/coop';
 import { DEFAULT_LOOK, paintLook, splitSheet, type Look } from './characters/look';
 import { loadProfile, saveProfile, type Profile } from './characters/profile';
 import { createCharacterAnims } from './entities/Player';
@@ -74,7 +76,9 @@ async function startGame() {
   (window as unknown as { __game: Phaser.Game; __sound: typeof sound }).__game = game; // handy for testing
   (window as unknown as { __sound: typeof sound }).__sound = sound;
   // The boot scene waits for the first look before opening the garden.
-  game.registry.set('installLook', (look: Look) => installLook(game, look));
+  // one look at a time: painting shares canvases, so two at once could mix up who looks like whom
+  let painting: Promise<unknown> = Promise.resolve();
+  game.registry.set('installLook', (look: Look) => { const p = painting.then(() => installLook(game, look)); painting = p.catch(() => undefined); return p; });
   game.registry.set('firstLook', profile?.look ?? DEFAULT_LOOK);
 
   // Music follows the scene that starts.
@@ -101,6 +105,8 @@ async function startGame() {
     game.scene.getScene('title')?.events.emit('title-refresh');
   };
   refreshStart();
+
+  setupCoop(game, () => ({ name: profile?.name ?? 'Ik', look: profile?.look ?? DEFAULT_LOOK }));
 
   const touch = new Touch();
   let quietTimer = 0;
@@ -159,7 +165,8 @@ async function startGame() {
     creator.open(profile, async (p) => {
       profile = p;
       saveProfile(p);
-      game.registry.set('lookKey', await installLook(game, p.look));
+      game.registry.set('lookKey', await (game.registry.get('installLook') as (l: Look) => Promise<string>)(p.look));
+      coop.sendLook();
       refreshStart();
       if (inTitle() && !thenEnter) return;
       if (inTitle()) enterWorld(); else play();

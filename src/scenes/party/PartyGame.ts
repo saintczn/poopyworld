@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { duelScore } from '../../net/coopUi';
 import { VIEW_WIDTH as W } from '../../config';
 import { OPPONENTS, loadPuck, savePuck } from '../../content/puck';
 import { earn } from '../../content/coins';
@@ -218,6 +219,7 @@ export abstract class PartyGame extends Phaser.Scene {
     savePuck(save);
     const money = [150, 90, 60, 30][place - 1] + Math.min(150, Math.max(0, me.score) * 3);
     earn(money, 'PUCK');
+    duelScore(this, this.gameKey, me.score, this.cameras.main.width / 2, 6);
     const lines = ranked.map((p, i) => `${i + 1}e  ${p.name}  ${this.scoreText(p)}`).join('\n');
     const head = place === 1 ? 'JIJ WINT!' : place === 2 ? 'Net niet! Tweede plek.' : 'Volgende keer beter!';
     const record = me.score > prev ? `\nNieuw record: ${me.score}!` : '';

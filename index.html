@@ -234,6 +234,11 @@
   .bb-card .name { line-height: 1.15; min-height: 26px; display: flex; align-items: center; }
   #bb-toast { position: fixed; left: 50%; top: 90px; transform: translateX(-50%); z-index: 50; font: 700 16px var(--font-pixel); color: #fff4d6;
     background: rgba(40, 24, 16, .9); border: 2px solid #e8a000; border-radius: 8px; padding: 6px 14px; pointer-events: none; animation: toastin .25s ease-out; }
+  #choice p { white-space: pre-line; }
+  #coop-toast { position: fixed; left: 50%; top: 130px; transform: translateX(-50%); z-index: 60; font: 700 15px var(--font-pixel); color: #3a1028;
+    background: #ffe7f0; border: 3px solid #c0397a; padding: 6px 14px; pointer-events: none; animation: toastin .25s ease-out; max-width: min(560px, 92vw); text-align: center; }
+  #coop-btn.on { color: #a0205a; }
+  .coop-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #3ac060; margin-right: 6px; box-shadow: 0 0 6px #3ac060; }
   @keyframes toastin { from { transform: translateX(-50%) translateY(-10px); opacity: 0; } }
   body.touch #build-bar { bottom: 4px; max-height: 46vh; overflow-y: auto; }
 
@@ -320,6 +325,7 @@
     <button class="hub-btn panel" type="button" id="hub-open">Hub <kbd>H</kbd></button>
     <button class="hub-btn panel" type="button" id="book-open">Ons Boek <kbd>J</kbd></button>
     <button class="hub-btn panel" type="button" id="map-open">Kaart <kbd>M</kbd></button>
+    <button class="hub-btn panel" type="button" id="coop-btn">Samen spelen</button>
     <button class="hub-btn panel icon" type="button" id="sound-btn" aria-label="Geluid aan of uit">&#9835;</button>
     <div class="keys panel">Lopen <kbd>WASD</kbd> / <kbd>&larr;&uarr;&darr;&rarr;</kbd> (rennen: <kbd>Shift</kbd>) &middot; Bekijken <kbd>E</kbd> &middot; Kaart <kbd>M</kbd> &middot; Boek <kbd>J</kbd> &middot; Stickers <kbd>1</kbd>-<kbd>6</kbd> &middot; Inrichten <kbd>B</kbd> (binnen) &middot; Poppetje <kbd>C</kbd> &middot; Geluid <kbd>N</kbd> &middot; Menu <kbd>Esc</kbd></div>
   </div>

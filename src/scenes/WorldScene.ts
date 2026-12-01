@@ -10,6 +10,16 @@ import { sound } from '../audio/sound';
 import { earn } from '../content/coins';
 import { isBirthday, loadBirthday } from '../content/birthday';
 import { SCENE_NAMES, rememberWhere } from '../world/where';
+import { coop } from '../net/coop';
+import { PartnerView, speech } from '../net/partner';
+import { chat, openCoopMenu, partnerMenu } from '../net/coopUi';
+
+/** Which saved things (shared with the partner) a place is built from, so it can refresh when they change. */
+const SHARED_BY: Record<string, string[]> = {
+  house: ['poopyworld.house.v1', 'poopyworld.surfaces.'],
+  upstairs: ['poopyworld.upstairs.v1', 'poopyworld.surfaces.'],
+  bowling: ['poopyworld.bowlbuilt.v1'],
+};
 
 const INDOOR = new Set(['house', 'upstairs', 'bowling', 'casa', 'manor', 'cellar', 'attic', 'clocktower', 'puck', 'starchamber']);
 
@@ -54,6 +64,21 @@ export abstract class WorldScene extends Phaser.Scene {
     this.solids = this.physics.add.staticGroup();
     const start = this.build();
     const arrive = data?.arrive ?? start;
+    this.partner = new PartnerView(this);
+    this.interactables.push({ id: 'partner', at: this.partner.spot, who: '', lines: [], action: () => partnerMenu() });
+    const watch = SHARED_BY[this.scene.key];
+    if (watch) {
+      let timer = 0;
+      const off = coop.on('shared', ({ k }) => {
+        if (!watch.some((w) => String(k).startsWith(w))) return;
+        window.clearTimeout(timer);
+        timer = window.setTimeout(() => {
+          if (!this.sys.isActive() || this.travelling || !this.registry.get('started') || this.dialog.isOpen) return;
+          this.scene.restart({ arrive: { x: this.player.x, y: this.player.y, facing: this.player.facing } });
+        }, 400);
+      });
+      this.events.once('shutdown', () => { off(); window.clearTimeout(timer); });
+    }
 
     this.player = new Player(this, arrive.x, arrive.y, this.registry.get('lookKey'));
     if (arrive.facing) this.player.face(arrive.facing);
@@ -95,6 +120,7 @@ export abstract class WorldScene extends Phaser.Scene {
     });
     kb.on('keydown-M', () => { if (!this.pause) this.openMap(); });
     kb.on('keydown-N', () => this.toggleSound());
+    kb.on('keydown-T', () => { if (coop.connected && this.registry.get('started') && !this.dialog.isOpen) { this.player.halt(); chat(); } });
     const onMap = () => this.openMap();
     this.game.events.on('open-map', onMap);
     this.events.once('shutdown', () => this.game.events.off('open-map', onMap));
@@ -144,13 +170,14 @@ export abstract class WorldScene extends Phaser.Scene {
     const cam = this.cameras.main;
     const font = '"Pixelify Sans", "Courier New", monospace';
     const dim = this.add.rectangle(0, 0, cam.width, cam.height, 0x0a0610, 0.55).setOrigin(0);
-    const panel = this.add.rectangle(cam.width / 2, cam.height / 2 + 8, 236, 222, 0xf4e8cc).setStrokeStyle(4, 0x6a4428);
+    const panel = this.add.rectangle(cam.width / 2, cam.height / 2 + 14, 236, 246, 0xf4e8cc).setStrokeStyle(4, 0x6a4428);
     const title = this.add.text(cam.width / 2, cam.height / 2 - 78, 'Pauze', { fontFamily: font, fontSize: '18px', color: '#6a4428' }).setOrigin(0.5).setResolution(2);
     const entries: Array<[string, () => void]> = [
       ['Verder spelen', () => this.closePause()],
       ['Kaart', () => { this.closePause(); this.openMap(); }],
       ['Ons Boek', () => { this.closePause(); this.player.halt(); this.game.events.emit('open-book'); }],
       ['Hub', () => { this.closePause(); this.player.halt(); this.game.events.emit('open-hub'); }],
+      [coop.connected ? `Samen met ${coop.partner?.name ?? ''}` : 'Samen spelen', () => { this.closePause(); this.player.halt(); openCoopMenu(); }],
       [`Geluid: ${sound.muted ? 'uit' : 'aan'}`, () => this.toggleSound()],
       ['Naar het titelscherm', () => {
         this.closePause();
@@ -167,7 +194,7 @@ export abstract class WorldScene extends Phaser.Scene {
       t.on('pointerdown', () => { if (this.pause) { this.pause.sel = i; this.pauseChoose(); } });
       return t;
     });
-    const keys = this.add.text(cam.width / 2, cam.height / 2 + 100, 'WASD lopen · Shift rennen · E bekijken · M kaart · J boek\nH hub · C poppetje · 1-6 stickers · N geluid', { fontFamily: font, fontSize: '8px', color: '#8a6a48', align: 'center' }).setOrigin(0.5).setResolution(2);
+    const keys = this.add.text(cam.width / 2, cam.height / 2 + 120, 'WASD lopen · Shift rennen · E bekijken · M kaart · J boek\nH hub · C poppetje · 1-6 stickers · N geluid · T bericht (samen)', { fontFamily: font, fontSize: '8px', color: '#8a6a48', align: 'center' }).setOrigin(0.5).setResolution(2);
     const box = this.add.container(0, 0, [dim, panel, title, keys, ...items]).setScrollFactor(0).setDepth(400000);
     box.setAlpha(0);
     this.tweens.add({ targets: box, alpha: 1, duration: 140 });
@@ -210,6 +237,32 @@ export abstract class WorldScene extends Phaser.Scene {
     this.scene.launch('worldmap', { from: this.scene.key });
   }
 
+  /** Starts a mini-game from here (used for duels with the partner). */
+  startGame(key: string, data: object = {}) {
+    if (this.travelling) return;
+    this.travelling = true;
+    this.player.halt();
+    sound.sfx('whoosh');
+    this.iris(false, () => this.scene.start(key, data));
+  }
+
+  /** Where the player stands right now. */
+  playerSpot() { return { x: Math.round(this.player.x), y: Math.round(this.player.y), facing: this.player.facing }; }
+
+  /** A speech bubble above your own head (your chat message, also seen by your partner). */
+  sayFromOutside(text: string) {
+    this.myBubble?.destroy();
+    const b = speech(this, this.player.x, this.player.y - 60, text);
+    this.myBubble = b;
+    const follow = () => { if (b.active) b.setPosition(Math.round(this.player.x), Math.round(this.player.y) - 60); };
+    this.events.on('update', follow);
+    b.once('destroy', () => this.events.off('update', follow));
+    this.time.delayedCall(5000, () => { if (b.active) this.tweens.add({ targets: b, alpha: 0, duration: 300, onComplete: () => b.destroy() }); });
+  }
+
+  private myBubble?: Phaser.GameObjects.Text;
+  protected partner!: PartnerView;
+
   /** Travel from outside (the world map uses this). */
   goTo(scene: string, arrive: Arrival) {
     this.travel(scene, arrive);
@@ -251,6 +304,7 @@ export abstract class WorldScene extends Phaser.Scene {
     this.sticker?.destroy();
     const s = this.add.image(this.player.x, this.player.y - 56, 'stickers', i).setOrigin(0.5, 1).setDepth(100001).setScale(0.2);
     this.sticker = s;
+    coop.send({ t: 'sticker', i });
     sound.sfx(i === 1 ? 'heart' : 'pop');
     this.tweens.add({ targets: s, scale: 1, duration: 160, ease: 'Back.easeOut' });
     this.tweens.add({ targets: s, alpha: 0, delay: 1800, duration: 300, onComplete: () => s.destroy() });
@@ -422,6 +476,10 @@ export abstract class WorldScene extends Phaser.Scene {
     if (this.crown && this.player) this.crown.setPosition(Math.round(this.player.x), Math.round(this.player.y - 37)).setDepth(this.player.depth + 1);
     else if (!this.crown && this.player && isBirthday() && this.registry.get('crown')) this.crown = this.add.image(0, 0, 'home-crown').setOrigin(0.5, 1);
     this.tick(time);
+    if (this.player && !this.travelling) {
+      const v = (this.player.body as Phaser.Physics.Arcade.Body).velocity;
+      coop.pos(this.scene.key, this.player.x, this.player.y, this.player.facing, v.lengthSq() > 1);
+    }
     if (!this.registry.get('started') || this.travelling) { this.interactPressed = false; this.escapePressed = false; this.hint?.setVisible(false); return; }
     const k = this.keys;
     const interact = this.interactPressed;

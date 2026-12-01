@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { duelScore } from '../net/coopUi';
 import { TILE as T } from '../config';
 import { YARA_LOOK } from '../content/family';
 import { loadBrasil, saveBrasil, YARA, goal } from '../content/brasil';
@@ -233,6 +234,7 @@ export class PenaltyScene extends Phaser.Scene {
     const lines = a > b ? YARA.won : a < b ? YARA.lost : YARA.draw;
     const money = a > b ? 150 : a === b ? 80 : 40;
     earn(money, 'penalty\'s');
+    duelScore(this, 'penalty', a, this.cameras.main.width / 2, 6);
     this.yap(lines[0], 6000);
     const t = `${a > b ? 'JIJ WINT!' : a < b ? 'Yara wint...' : 'Gelijkspel!'}   ${a} - ${b}`;
     const card = this.add.text(320, 250, `${t}\n${lines[1]}\nGewonnen van Yara: ${s.penaltyWins ?? 0} van de ${s.penaltyGames} keer   +${money} muntjes\n\nSPATIE: terug naar het strand`, {

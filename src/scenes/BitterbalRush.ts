@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { duelScore } from '../net/coopUi';
 import { VIEW_WIDTH as W, VIEW_HEIGHT as H } from '../config';
 import { OPPONENTS, loadPuck, savePuck } from '../content/puck';
 import { earn } from '../content/coins';
@@ -268,6 +269,7 @@ export class BitterbalRush extends Phaser.Scene {
     savePuck(save);
     const money = [150, 90, 60, 30][place - 1] + Math.min(150, me.score * 2);
     earn(money, 'Bitterbal Rush');
+    duelScore(this, 'bitterbal-rush', me.score, this.cameras.main.width / 2, 6);
     const medals = ['1e', '2e', '3e', '4e'];
     const lines = ranked.map((r, i) => `${medals[i]}  ${r.name}  ${r.score}`).join('\n');
     const headline = place === 1 ? 'JIJ WINT!' : place === 2 ? 'Net niet! Tweede plek.' : 'Volgende keer beter!';
