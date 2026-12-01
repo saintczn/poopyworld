@@ -276,6 +276,7 @@ export const sound = new Sound();
 export function songFor(scene: string): string | null {
   if (['garden', 'house', 'village', 'upstairs'].includes(scene)) return 'home';
   if (scene === 'feest') return 'finale';
+  if (scene === 'bowling') return 'party';
   if (scene.startsWith('shop-')) return scene === 'shop-cafe' ? 'brasil' : 'home';
   if (scene === 'intro') return 'title';
   if (['puck', 'bitterbal-rush'].includes(scene)) return 'puck';

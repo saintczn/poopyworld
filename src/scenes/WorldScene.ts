@@ -11,7 +11,7 @@ import { earn } from '../content/coins';
 import { isBirthday, loadBirthday } from '../content/birthday';
 import { SCENE_NAMES, rememberWhere } from '../world/where';
 
-const INDOOR = new Set(['house', 'upstairs', 'casa', 'manor', 'cellar', 'attic', 'clocktower', 'puck', 'starchamber']);
+const INDOOR = new Set(['house', 'upstairs', 'bowling', 'casa', 'manor', 'cellar', 'attic', 'clocktower', 'puck', 'starchamber']);
 
 type Keys = Record<'W' | 'A' | 'S' | 'D' | 'UP' | 'DOWN' | 'LEFT' | 'RIGHT' | 'SHIFT', Phaser.Input.Keyboard.Key>;
 

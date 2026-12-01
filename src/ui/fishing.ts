@@ -3,6 +3,7 @@
  * A reaction game (no memory needed). Plain HTML on top of the game.
  */
 import { rollFish, saveCatch, POND_FISH, type Fish } from '../content/fish';
+import { earn } from '../content/coins';
 
 const $ = (id: string) => document.getElementById(id)!;
 
@@ -69,6 +70,7 @@ export class Fishing {
         const fish: Fish = rollFish();
         const all = saveCatch(fish.name);
         const kinds = Object.keys(all).length;
+        earn(20, 'vis');
         this.finish(`Gevangen: ${fish.name}! ${fish.text} (${kinds} van ${POND_FISH.length} soorten gevonden)`);
       } else {
         this.finish('Net mis! Hij zwom weg.');

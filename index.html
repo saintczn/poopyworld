@@ -93,6 +93,7 @@
   #book figure.bday { margin: 6px 0 12px; background: #fffaf0; padding: 8px 8px 4px; border: 2px solid #e8d8b8; transform: rotate(-1.5deg); box-shadow: 0 3px 0 rgba(0,0,0,.12); }
   #book figure.bday img { width: 100%; image-rendering: pixelated; display: block; }
   #book figure.bday figcaption { text-align: center; font-family: var(--font-pixel); color: var(--wood, #6a4428); padding-top: 4px; }
+  #hud-coins { color: #8a5a00; font-family: var(--font-pixel); }
   #sound-btn.off { opacity: .45; text-decoration: line-through; }
   #dialog.pop { animation: dlgpop .18s ease-out; }
   @keyframes dlgpop { from { transform: translateX(-50%) translateY(14px) scale(.96); opacity: 0; } to { transform: translateX(-50%); opacity: 1; } }
@@ -315,6 +316,7 @@
   <div id="hud" hidden>
     <div class="badge panel">Poopy<span>World</span></div>
     <div class="badge panel" id="hud-name" hidden></div>
+    <div class="badge panel" id="hud-coins" title="Muntjes">&#9679; 0</div>
     <button class="hub-btn panel" type="button" id="hub-open">Hub <kbd>H</kbd></button>
     <button class="hub-btn panel" type="button" id="book-open">Ons Boek <kbd>J</kbd></button>
     <button class="hub-btn panel" type="button" id="map-open">Kaart <kbd>M</kbd></button>

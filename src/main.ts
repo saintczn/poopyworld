@@ -36,7 +36,9 @@ import { FeestScene } from './scenes/FeestScene';
 import { UpstairsScene } from './scenes/UpstairsScene';
 import { ShopScene } from './scenes/ShopScene';
 import { IntroScene } from './scenes/IntroScene';
-import { dailyAllowance } from './content/coins';
+import { BowlingScene } from './scenes/BowlingScene';
+import { BowlingGame } from './scenes/BowlingGame';
+import { dailyAllowance, coins } from './content/coins';
 import { dayKey } from './content/letters';
 import { sound, songFor } from './audio/sound';
 import { loadWhere } from './world/where';
@@ -67,7 +69,7 @@ async function startGame() {
     backgroundColor: '#2d4a2b',
     physics: { default: 'arcade', arcade: { debug: false } },
     scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
-    scene: [BootScene, IntroScene, TitleScene, GardenScene, FeestScene, UpstairsScene, ...['cafe', 'shop', 'post', 'museum', 'fishshop'].map((id) => new ShopScene(id)), HouseScene, VillageScene, PuckScene, BitterbalRush, ManorGrounds, ManorScene, CellarScene, AtticScene, ClockTowerScene, TunnelScene, StarChamberScene, BaliScene, CasaScene, SurfScene, SnowScene, BrasilScene, PenaltyScene, ParatyScene, GoatMayhem, SlipperyPanic, StrawberryEscape, FlightScene, MapScene],
+    scene: [BootScene, IntroScene, TitleScene, GardenScene, FeestScene, UpstairsScene, BowlingScene, BowlingGame, ...['cafe', 'shop', 'post', 'museum', 'fishshop'].map((id) => new ShopScene(id)), HouseScene, VillageScene, PuckScene, BitterbalRush, ManorGrounds, ManorScene, CellarScene, AtticScene, ClockTowerScene, TunnelScene, StarChamberScene, BaliScene, CasaScene, SurfScene, SnowScene, BrasilScene, PenaltyScene, ParatyScene, GoatMayhem, SlipperyPanic, StrawberryEscape, FlightScene, MapScene],
   });
   (window as unknown as { __game: Phaser.Game; __sound: typeof sound }).__game = game; // handy for testing
   (window as unknown as { __sound: typeof sound }).__sound = sound;
@@ -102,6 +104,11 @@ async function startGame() {
 
   const touch = new Touch();
   let quietTimer = 0;
+  // the purse in the corner
+  const showCoins = () => { $('hud-coins').textContent = `● ${coins().toLocaleString('nl-NL')}`; };
+  window.addEventListener('coins', showCoins);
+  showCoins();
+
   // a little toast whenever muntjes come in
   let coinTimer = 0;
   window.addEventListener('coins-earned', (e) => {

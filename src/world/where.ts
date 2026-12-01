@@ -2,6 +2,7 @@
 export const SCENE_NAMES: Record<string, [string, string?]> = {
   garden: ['De Villa', 'jullie tuin'],
   house: ['Thuis'],
+  bowling: ['De Kelder', 'onder de villa'],
   'shop-cafe': ['Café Heartwood', 'koffie, taart & bitterballen'],
   'shop-shop': ['Algemene Winkel', 'van alles een beetje'],
   'shop-post': ['Postkantoor', 'kaartjes naar wie je lief hebt'],

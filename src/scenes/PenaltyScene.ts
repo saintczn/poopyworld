@@ -3,6 +3,7 @@ import { TILE as T } from '../config';
 import { YARA_LOOK } from '../content/family';
 import { loadBrasil, saveBrasil, YARA, goal } from '../content/brasil';
 import type { Look } from '../characters/look';
+import { earn } from '../content/coins';
 
 const FONT = '"Pixelify Sans", "Courier New", monospace';
 const ROUNDS = 5;
@@ -230,9 +231,11 @@ export class PenaltyScene extends Phaser.Scene {
     s.yara = true; s.penaltyGames = (s.penaltyGames ?? 0) + 1; if (a > b) s.penaltyWins = (s.penaltyWins ?? 0) + 1;
     saveBrasil(s);
     const lines = a > b ? YARA.won : a < b ? YARA.lost : YARA.draw;
+    const money = a > b ? 150 : a === b ? 80 : 40;
+    earn(money, 'penalty\'s');
     this.yap(lines[0], 6000);
     const t = `${a > b ? 'JIJ WINT!' : a < b ? 'Yara wint...' : 'Gelijkspel!'}   ${a} - ${b}`;
-    const card = this.add.text(320, 250, `${t}\n${lines[1]}\nGewonnen van Yara: ${s.penaltyWins ?? 0} van de ${s.penaltyGames} keer\n\nSPATIE: terug naar het strand`, {
+    const card = this.add.text(320, 250, `${t}\n${lines[1]}\nGewonnen van Yara: ${s.penaltyWins ?? 0} van de ${s.penaltyGames} keer   +${money} muntjes\n\nSPATIE: terug naar het strand`, {
       fontFamily: FONT, fontSize: '13px', color: '#fff6dc', align: 'center', backgroundColor: '#2a1a10', padding: { x: 14, y: 10 },
     }).setOrigin(0.5).setResolution(2).setDepth(100);
     card.setAlpha(0); this.tweens.add({ targets: card, alpha: 1, duration: 400 });

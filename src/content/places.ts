@@ -32,7 +32,7 @@ export const PLACES: Place[] = [
 
 /** Which place a scene belongs to. */
 export function placeOf(scene: string): PlaceId {
-  if (['garden', 'house', 'feest', 'upstairs'].includes(scene)) return 'villa';
+  if (['garden', 'house', 'feest', 'upstairs', 'bowling', 'bowling-game'].includes(scene)) return 'villa';
   if (scene === 'puck' || scene === 'bitterbal-rush') return 'puck';
   if (['manor-grounds', 'manor', 'cellar', 'attic', 'clocktower', 'tunnels', 'starchamber'].includes(scene)) return 'hollowmere';
   if (scene === 'bali' || scene === 'casa' || scene === 'surf') return 'bali';

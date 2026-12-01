@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { WALK_SPEED } from '../config';
 import { sound, type Sfx } from '../audio/sound';
 
-const INDOOR = ['house', 'upstairs', 'casa', 'manor', 'attic', 'clocktower', 'puck', 'starchamber'];
+const INDOOR = ['house', 'upstairs', 'bowling', 'casa', 'manor', 'attic', 'clocktower', 'puck', 'starchamber'];
 const SAND = ['bali', 'surf', 'brasil'];
 const STONE = ['cellar', 'tunnels', 'paraty'];
 

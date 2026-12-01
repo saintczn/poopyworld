@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { earn } from '../content/coins';
 import { TILE } from '../config';
 import * as B from '../content/bali';
 import { paintGround } from '../world/ground';
@@ -337,6 +338,7 @@ export class BaliScene extends WorldScene {
             if (++home === n) {
               this.releasing = false;
               const now = B.loadBali(); now.turtles = (now.turtles ?? 0) + n; B.saveBali(now);
+              earn(60, 'schildpadjes');
               this.banner('Alle babyschildpadjes zijn in zee!', `Samen al ${now.turtles} schildpadjes op weg geholpen.`, '#c8ff9a');
             }
           },

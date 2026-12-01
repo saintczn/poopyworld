@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { VIEW_WIDTH as W, VIEW_HEIGHT as H } from '../config';
 import { OPPONENTS, loadPuck, savePuck } from '../content/puck';
+import { earn } from '../content/coins';
 import { randomLook, type Look } from '../characters/look';
 import { rng } from '../world/ground';
 
@@ -265,11 +266,13 @@ export class BitterbalRush extends Phaser.Scene {
     save.plays += 1;
     save.best['bitterbal-rush'] = Math.max(prevBest, me.score);
     savePuck(save);
+    const money = [150, 90, 60, 30][place - 1] + Math.min(150, me.score * 2);
+    earn(money, 'Bitterbal Rush');
     const medals = ['1e', '2e', '3e', '4e'];
     const lines = ranked.map((r, i) => `${medals[i]}  ${r.name}  ${r.score}`).join('\n');
     const headline = place === 1 ? 'JIJ WINT!' : place === 2 ? 'Net niet! Tweede plek.' : 'Volgende keer beter!';
     const record = me.score > prevBest ? `\nNieuw record: ${me.score}!` : '';
-    this.banner.setFontSize(13).setLineSpacing(0).setY(168).setText(`${headline}\n\n${lines}\n\n+${tickets} tickets (totaal ${save.tickets})${record}\nDruk op E om terug te gaan`);
+    this.banner.setFontSize(13).setLineSpacing(0).setY(168).setText(`${headline}\n\n${lines}\n\n+${tickets} tickets (totaal ${save.tickets})   +${money} muntjes${record}\nDruk op E om terug te gaan`);
     this.fitBanner();
     ranked[0].sprite.play(`${ranked[0].look}-idle-down`);
     this.tweens.add({ targets: ranked[0].sprite, y: GROUND - 10, yoyo: true, repeat: 5, duration: 180 });

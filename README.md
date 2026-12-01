@@ -19,6 +19,17 @@ Het poppetje wordt nu nog alleen in deze browser bewaard; met accounts (mijlpaal
 
 Pixelart opnieuw klaarzetten: `python3 tools/build_assets.py /pad/naar/LPC` en `python3 tools/build_characters.py /pad/naar/LPC`
 
+## Muntjes verdienen
+- PUCK-partyspellen, Bitterbal Rush, penalty's en surfen betalen nu uit (hoe beter, hoe meer).
+- Vissen: 20 per vangst. Schildpadjes in Bali: 60.
+- PUCK-tickets kun je bij de prijzenbalie inwisselen (1 ticket = 5 muntjes).
+- Bijbaantje in Café Heartwood: 45 seconden bestellingen serveren met 1/2/3, met fooi voor snelheid.
+- Plus wat er al was: dagbonus, briefjes, mijlpalen, de kist, krasloten en Henk.
+
+## De bowlingbaan
+- Luik in de woonkamer van de villa → De Kelder. Aannemer Bert bouwt er een bowlingbaan voor ● 4000.
+- Daarna: echte bowling met 10 frames (richten, effect, kracht). Je verdient muntjes per potje en je record wordt bijgehouden.
+
 ## Intro
 
 De eerste keer dat het spel start, speelt er een korte animatie als een prentenboek: sterren, een meisje uit Paraty en een jongen uit Nederland op twee eilandjes, een vliegtuigje dat een lijn tussen ze trekt, twee hartjes die elkaar vinden, en dan groeit er een klein wereldje met de villa, bomen, de vijver, Kroki, Simba, een geit, het schildpadje en Buurman Mol. Overslaan met Enter. Terugkijken kan via "Intro bekijken" op het titelscherm (of met `?intro` achter de link).

@@ -1,3 +1,4 @@
+import { earn } from '../content/coins';
 import { WorldScene, type Arrival } from './WorldScene';
 import { Ambient, type LightSpot } from '../world/ambient';
 import { paintRoom, roomWalls, type RoomSpec } from '../world/room';
@@ -74,8 +75,17 @@ export class PuckScene extends WorldScene {
     const save = loadPuck();
     const owned = save.prizes ?? [];
     const options = PRIZES.map((p) => `${p.name} — ${owned.includes(p.id) ? 'al van jou' : `${p.price} tickets`}`);
+    options.push(`Tickets inwisselen voor muntjes (1 ticket = 5 muntjes)`);
     askChoice('Prijzenbalie', `Je hebt ${save.tickets} tickets. Gekochte prijzen komen thuis in de woonkamer te staan.`, options, (i) => {
       if (i < 0) return;
+      if (i === PRIZES.length) {
+        const s = loadPuck();
+        if (!s.tickets) { this.say('Prijzenbalie', ['Je hebt geen tickets. Eerst een potje spelen!']); return; }
+        const n = s.tickets; s.tickets = 0; savePuck(s);
+        earn(n * 5, 'tickets');
+        this.say('Prijzenbalie', [`${n} tickets ingewisseld voor ${n * 5} muntjes. Ka-ching!`]);
+        return;
+      }
       const prize = PRIZES[i];
       const s = loadPuck();
       s.prizes = s.prizes ?? [];

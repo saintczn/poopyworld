@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { VIEW_WIDTH as W } from '../../config';
 import { OPPONENTS, loadPuck, savePuck } from '../../content/puck';
+import { earn } from '../../content/coins';
 import { randomLook, type Look } from '../../characters/look';
 import { rng } from '../../world/ground';
 
@@ -215,11 +216,13 @@ export abstract class PartyGame extends Phaser.Scene {
     const prev = save.best[this.gameKey] ?? 0;
     save.tickets += tickets; save.plays += 1; save.best[this.gameKey] = Math.max(prev, me.score);
     savePuck(save);
+    const money = [150, 90, 60, 30][place - 1] + Math.min(150, Math.max(0, me.score) * 3);
+    earn(money, 'PUCK');
     const lines = ranked.map((p, i) => `${i + 1}e  ${p.name}  ${this.scoreText(p)}`).join('\n');
     const head = place === 1 ? 'JIJ WINT!' : place === 2 ? 'Net niet! Tweede plek.' : 'Volgende keer beter!';
     const record = me.score > prev ? `\nNieuw record: ${me.score}!` : '';
     this.card.setFontSize(13);
-    this.showCard(`${head}${extra ? `\n${extra}` : ''}\n\n${lines}\n\n+${tickets} tickets (totaal ${save.tickets})${record}\nDruk op E om terug te gaan`);
+    this.showCard(`${head}${extra ? `\n${extra}` : ''}\n\n${lines}\n\n+${tickets} tickets (totaal ${save.tickets})   +${money} muntjes${record}\nDruk op E om terug te gaan`);
     const win = ranked[0];
     this.tweens.add({ targets: win.sprite, y: win.y - 10, yoyo: true, repeat: 5, duration: 180 });
   }

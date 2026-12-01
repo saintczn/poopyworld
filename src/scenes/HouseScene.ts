@@ -9,6 +9,7 @@ import { DEFAULT_HOUSE } from '../content/furniture';
 import type { HomeSpec } from '../world/homeRoom';
 import { isBirthday, loadBirthday } from '../content/birthday';
 import { birthdayParty } from '../world/birthdayParty';
+import { bowlingBuilt } from './BowlingScene';
 import type { Look } from '../characters/look';
 
 /**
@@ -187,6 +188,9 @@ export class HouseScene extends HomeScene {
     this.place('fridge', 460, 150, [30, 18]);
     // fire in the hearth
     this.add.sprite(160, 134, 'campfire').setOrigin(0.5, 1).setScale(0.75).setDepth(145).play('fire');
+    // the hatch down to the cellar (and, one day, the bowling alley)
+    this.add.image(440, 208, 'hm-trapdoor', 0).setDepth(-460);
+    this.interactables.push({ id: 'cellar', at: { x: 440, y: 214 }, who: 'Kelderluik', lines: [], action: () => this.say('Kelderluik', bowlingBuilt() ? ['Uit de kelder klinkt het geluid van rollende ballen en vallende kegels.'] : ['Een luik naar de kelder. Er komt een koude tocht onderdoor, en... is dat iemand die fluit?'], () => this.travel('bowling', { x: 120, y: 344, facing: 'right' })) });
     // the stairs up to the bedroom and bathroom
     this.add.image(STAIRS.x, STAIRS.y, 'home-stairs-up').setOrigin(0.5, 1).setDepth(STAIRS.y - 60);
     this.solid(STAIRS.x - 32, STAIRS.y - 90, 64, 70);
@@ -194,6 +198,7 @@ export class HouseScene extends HomeScene {
       { x: ROOM.x, y: ROOM.y, w: ROOM.w, h: 34 },
       { x: DOOR.x - 34, y: ROOM.y + ROOM.h - 44, w: 68, h: 44 },
       { x: STAIRS.x - 34, y: STAIRS.y - 104, w: 68, h: 104 },
+      { x: 416, y: 190, w: 48, h: 36 },
     ]);
   }
 }

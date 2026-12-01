@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { TILE as T } from '../config';
+import { earn } from '../content/coins';
 
 const FONT = '"Pixelify Sans", "Courier New", monospace';
 const KEY = 'poopyworld.surf.v1';
@@ -238,8 +239,10 @@ export class SurfScene extends Phaser.Scene {
     try { best = Number(JSON.parse(localStorage.getItem(KEY) ?? '{}').best ?? 0); } catch { /* fine */ }
     const record = score > best;
     try { localStorage.setItem(KEY, JSON.stringify({ best: Math.max(best, score) })); } catch { /* fine */ }
+    const money = Math.min(300, 20 + Math.floor(score / 2));
+    earn(money, 'surfen');
     const verdict = this.hearts <= 0 ? 'Wipe-out!' : score > 300 ? 'Echte Bali-surfer!' : 'Lekker gesurft!';
-    this.showCard(verdict, `Score: ${score}   (${this.shells} schelpjes, ${this.turtles} schildpad-high-fives)\n${record ? 'Nieuw record!' : `Record: ${best}`}\n\nE of klik: terug naar het strand`);
+    this.showCard(verdict, `Score: ${score}   (${this.shells} schelpjes, ${this.turtles} schildpad-high-fives)   +${money} muntjes\n${record ? 'Nieuw record!' : `Record: ${best}`}\n\nE of klik: terug naar het strand`);
   }
 
   private leave() {

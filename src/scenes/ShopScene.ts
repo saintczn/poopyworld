@@ -16,6 +16,7 @@ import { loadBrasil } from '../content/brasil';
 import { isBirthday, loadBirthday, saveBirthday, STEPS } from '../content/birthday';
 import { dayKey } from '../content/letters';
 import { sound } from '../audio/sound';
+import { cafeJob } from '../world/cafeJob';
 import type { Look } from '../characters/look';
 
 const MAP = { w: 512, h: 416 };
@@ -100,6 +101,16 @@ export class ShopScene extends WorldScene {
     if (s.id === 'post') { this.say(s.keeper.name, s.keeper.hello, () => this.postcard()); return; }
     if (s.id === 'fishshop') { this.say(s.keeper.name, s.keeper.hello, () => this.showCatches()); return; }
     if (s.id === 'shop') { this.say(s.keeper.name, s.keeper.hello, () => this.buyMenu(true)); return; }
+    if (s.id === 'cafe') {
+      this.say(s.keeper.name, s.keeper.hello, () => askChoice('Café Heartwood', 'Wat wil je doen?', ['Iets bestellen', 'Bijbaantje: meehelpen achter de bar (muntjes verdienen)'], (i) => {
+        if (i === 0) this.buyMenu(false);
+        if (i === 1) this.say('Barista Noor', ['"Echt? Je redt me! Het is druk vandaag."', '"De bestellingen komen bovenaan. Druk 1 voor koffie, 2 voor taart, 3 voor bitterballen. Hoe sneller, hoe meer fooi!"'], () => cafeJob(this, (total, served) => {
+          earn(total, 'bijbaantje');
+          this.say('Barista Noor', served >= 12 ? ['"Wauw. Jij bent sneller dan ik. Wil je hier niet komen werken?"', '"Kom morgen gerust weer helpen!"'] : ['"Dank je wel! Kom gerust nog eens helpen, er is altijd werk."']);
+        }));
+      }));
+      return;
+    }
     if (s.menu) { this.say(s.keeper.name, s.keeper.hello, () => this.buyMenu(false)); return; }
     this.say(s.keeper.name, s.keeper.hello);
   }
